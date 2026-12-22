@@ -86,9 +86,10 @@ public sealed class ProcessManager
                     totalCpuTicks >= previousTicks)
                 {
                     var deltaSeconds = (totalCpuTicks - previousTicks) / 10_000_000d;
-                    cpuPercent = Math.Round(
-                        deltaSeconds / (elapsedSeconds * Math.Max(1, Environment.ProcessorCount)) * 100d, 1);
-                    if (cpuPercent > 100d) cpuPercent = 100d;
+                    // 与 Windows 任务管理器口径一致：单进程最高可占满全部逻辑核心（100 × ProcessorCount %）
+                    cpuPercent = Math.Round(deltaSeconds / elapsedSeconds * 100d, 1);
+                    var maxPercent = 100d * Math.Max(1, Environment.ProcessorCount);
+                    if (cpuPercent > maxPercent) cpuPercent = maxPercent;
                 }
 
                 var isProtected = IsProtectedProcessName(name) || pid == SelfProcessId;

@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using MiniStew.Core.Collectors;
+using MiniStew.Core.Ipc;
 using MiniStew.Core.Logging;
 using MiniStew.Core.Models;
 
@@ -87,7 +88,7 @@ public class HomePage : UserControl
         _buttonAccelerate.Width = 170;
         _buttonAccelerate.Height = 52;
         _buttonAccelerate.Dock = DockStyle.Left;
-        _buttonAccelerate.Font = new Font("Microsoft YaHei UI", 12f, FontStyle.Bold);
+        _buttonAccelerate.Font = Theme.PrimaryActionFont;
         _buttonAccelerate.BackColor = Theme.Accent;
         _buttonAccelerate.ForeColor = Color.White;
         _buttonAccelerate.FlatStyle = FlatStyle.Flat;
@@ -140,7 +141,9 @@ public class HomePage : UserControl
         _isRefreshing = true;
         try
         {
-            var snapshot = await Task.Run(() => _collector.Collect(8)).ConfigureAwait(true);
+            // 优先复用守护进程的快照；守护进程未运行时自动回退本地采集
+            var snapshot = await SnapshotIpc.TryReadSnapshotAsync().ConfigureAwait(true)
+                           ?? await Task.Run(() => _collector.Collect(8)).ConfigureAwait(true);
             if (_disposed || IsDisposed) return;
 
             ApplySnapshot(snapshot);

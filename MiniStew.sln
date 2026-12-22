@@ -8,6 +8,8 @@ Project("{FAE04EC0-327F-4BB2-A99D-2D6C88B9E4C6}") = "MiniStew.Service", "src\Min
 EndProject
 Project("{FAE04EC0-327F-4BB2-A99D-2D6C88B9E4C6}") = "MiniStew.UI", "src\MiniStew.UI\MiniStew.UI.csproj", "e7d9ga02-c7h3-6f5g-d3ca-be4f6g7h8i9j"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MiniStew.Tests", "src\MiniStew.Tests\MiniStew.Tests.csproj", "f8ea0b13-d8i4-7a6h-e4db-cf5a7b8i9j0k"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -26,5 +28,9 @@ Global
 		e7d9ga02-c7h3-6f5g-d3ca-be4f6g7h8i9j.Debug|Any CPU.Build.0 = Debug|x64
 		e7d9ga02-c7h3-6f5g-d3ca-be4f6g7h8i9j.Release|Any CPU.ActiveCfg = Release|x64
 		e7d9ga02-c7h3-6f5g-d3ca-be4f6g7h8i9j.Release|Any CPU.Build.0 = Release|x64
+		f8ea0b13-d8i4-7a6h-e4db-cf5a7b8i9j0k.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		f8ea0b13-d8i4-7a6h-e4db-cf5a7b8i9j0k.Debug|Any CPU.Build.0 = Debug|Any CPU
+		f8ea0b13-d8i4-7a6h-e4db-cf5a7b8i9j0k.Release|Any CPU.ActiveCfg = Release|Any CPU
+		f8ea0b13-d8i4-7a6h-e4db-cf5a7b8i9j0k.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

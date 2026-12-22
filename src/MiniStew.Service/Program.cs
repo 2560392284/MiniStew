@@ -1,29 +1,33 @@
 using MiniStew.Core.Collectors;
 using MiniStew.Core.Interfaces;
+using MiniStew.Core.Ipc;
 using MiniStew.Core.Logging;
 using MiniStew.Core.Models;
 using MiniStew.Core.Services;
 using MiniStew.Service.Logging;
 using Microsoft.Win32;
+using System.ServiceProcess;
 using System.Security.Principal;
 
 namespace MiniStew.Service;
 
 /// <summary>
 /// 守护进程入口 —— 支持三种运行模式：
-///   --install     注册为 Windows 服务（自动启动 + 延迟自启）并退出
+///   --install     注册为 Windows 服务（自动启动 + 延迟自启）并退出（需管理员权限）
 ///   --uninstall   删除服务注册信息并退出
 ///   --service-run 由 SCM 启动时使用，进入常驻采集循环
 ///   （无参数）    以前台模式启动采集循环，便于调试，按 Ctrl+C 退出
 /// </summary>
-internal sealed class Program : IDisposable
+internal sealed class Program : ServiceBase, IDisposable
 {
-    private const string ServiceName = "MiniStew";
+    private const string WindowsServiceName = "MiniStew";
     private const string DisplayName = "MiniStew PC Manager Service";
     private const string ServiceKeyPath = @"SYSTEM\CurrentControlSet\Services";
     private const int SampleIntervalSeconds = 1;
 
     private readonly CancellationTokenSource _cts = new();
+    private Task? _runTask;
+    private SystemSnapshot? _latestSnapshot;
 
     /// <summary>采集循环是否处于运行状态</summary>
     public bool IsRunning { get; private set; }
@@ -35,9 +39,25 @@ internal sealed class Program : IDisposable
         switch (mode)
         {
             case "--install":
+                if (!IsAdmin())
+                {
+                    Console.Error.WriteLine("Administrator rights required to register the Windows service.");
+                    return 1;
+                }
                 return InstallService();
             case "--uninstall":
+                if (!IsAdmin())
+                {
+                    Console.Error.WriteLine("Administrator rights required to unregister the Windows service.");
+                    return 1;
+                }
                 return UninstallService();
+            case "--service-run":
+                using (var service = new Program())
+                {
+                    ServiceBase.Run(service);
+                }
+                return 0;
             case "--accelerate":
                 return RunAccelerateOnceAsync().GetAwaiter().GetResult();
             case "--scan":
@@ -74,9 +94,30 @@ internal sealed class Program : IDisposable
         return 0;
     }
 
+    /// <summary>SCM 启动回调：启动采集与 IPC 后台循环</summary>
+    protected override void OnStart(string[] args)
+    {
+        ServiceName = WindowsServiceName;
+        _runTask = RunAsync();
+    }
+
+    /// <summary>SCM 停止回调：触发取消并等待循环退出，避免服务被强制终止</summary>
+    protected override void OnStop()
+    {
+        Stop();
+        try
+        {
+            _runTask?.Wait(TimeSpan.FromSeconds(10));
+        }
+        catch (AggregateException ex)
+        {
+            Logger.Error("Service stop waited with exceptions", ex);
+        }
+    }
+
     #region 生命周期控制
 
-    /// <summary>启动采集循环，直到 <see cref="Stop"/> 或进程收到取消信号</summary>
+    /// <summary>启动采集、心跳与快照 IPC 循环，直到 <see cref="Stop"/> 或进程收到取消信号</summary>
     public async Task RunAsync()
     {
         IsRunning = true;
@@ -85,6 +126,11 @@ internal sealed class Program : IDisposable
 
         using var collector = new SystemMetricsCollector();
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(SampleIntervalSeconds));
+        // 首帧立即采集，避免 UI 在第一个采样周期前读到空快照
+        await CollectAndReportAsync(heartbeat, collector).ConfigureAwait(false);
+        var ipcTask = SnapshotIpc.ServeAsync(() => _latestSnapshot!, _cts.Token);
+        FileLogger.Info("快照 IPC 服务器已启动");
+        FileLogger.Debug("IPC 管道名：" + SnapshotIpc.PipeName);
         try
         {
             while (await timer.WaitForNextTickAsync(_cts.Token).ConfigureAwait(false))
@@ -105,12 +151,19 @@ internal sealed class Program : IDisposable
         }
         finally
         {
+            try
+            {
+                await ipcTask.ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+            }
             IsRunning = false;
         }
     }
 
     /// <summary>请求停止采集循环</summary>
-    public void Stop()
+    public new void Stop()
     {
         if (!_cts.IsCancellationRequested)
         {
@@ -119,9 +172,10 @@ internal sealed class Program : IDisposable
     }
 
     /// <summary>执行一次真实采集：CPU / 内存 / 磁盘 / Top 进程，并刷新心跳</summary>
-    private static async ValueTask CollectAndReportAsync(IHealthHeartbeat heartbeat, SystemMetricsCollector collector)
+    private async ValueTask CollectAndReportAsync(IHealthHeartbeat heartbeat, SystemMetricsCollector collector)
     {
         var snapshot = await collector.CollectAsync(5).ConfigureAwait(false);
+        _latestSnapshot = snapshot;
 
         Logger.Debug(
             "tick cpu=" + snapshot.CpuPercent.ToString("F1") + "% mem=" + snapshot.Memory.PercentUsed.ToString("F1") +
@@ -332,10 +386,11 @@ internal sealed class Program : IDisposable
         return 0;
     }
 
-    public void Dispose()
+    public new void Dispose()
     {
         Stop();
         _cts.Dispose();
+        base.Dispose();
         Logger.Flush();
     }
 
@@ -362,10 +417,16 @@ internal sealed class Program : IDisposable
                 return 1;
             }
 
-            using var svcKey = servicesKey.CreateSubKey(ServiceName);
+            using var svcKey = servicesKey.CreateSubKey(WindowsServiceName);
             if (svcKey is null)
             {
-                Console.Error.WriteLine("Failed to create service registry key: " + ServiceName);
+                Console.Error.WriteLine("Failed to create service registry key: " + WindowsServiceName);
+                return 1;
+            }
+
+            if (ServiceExists(servicesKey, WindowsServiceName))
+            {
+                Console.Error.WriteLine("Service '" + WindowsServiceName + "' is already registered. Run --uninstall first to re-register.");
                 return 1;
             }
 
@@ -375,9 +436,10 @@ internal sealed class Program : IDisposable
             svcKey.SetValue("DelayedAutoStart", 1);                          // 延迟自启
             svcKey.SetValue("ImagePath", binPath);
             svcKey.SetValue("Description", "MiniStew lightweight PC manager daemon (constraint: <10 MB working set at idle).");
+            svcKey.SetValue("FailureActionsOnNonCrashFailures", 0);
 
-            Logger.Info("SCM registration complete: " + ServiceName + " -> " + binPath);
-            Console.WriteLine("Service '" + ServiceName + "' registered. Start it with: net start " + ServiceName);
+            Logger.Info("SCM registration complete: " + WindowsServiceName + " -> " + binPath);
+            Console.WriteLine("Service '" + WindowsServiceName + "' registered. Start it with: net start " + WindowsServiceName);
             return 0;
         }
         catch (UnauthorizedAccessException ex)
@@ -405,15 +467,15 @@ internal sealed class Program : IDisposable
                 return 1;
             }
 
-            if (servicesKey.GetSubKeyNames().Contains(ServiceName, StringComparer.OrdinalIgnoreCase))
+            if (ServiceExists(servicesKey, WindowsServiceName))
             {
-                servicesKey.DeleteSubKeyTree(ServiceName, throwOnMissingSubKey: false);
-                Logger.Info("Service unregistered: " + ServiceName);
-                Console.WriteLine("Service '" + ServiceName + "' unregistered.");
+                servicesKey.DeleteSubKeyTree(WindowsServiceName, throwOnMissingSubKey: false);
+                Logger.Info("Service unregistered: " + WindowsServiceName);
+                Console.WriteLine("Service '" + WindowsServiceName + "' unregistered.");
             }
             else
             {
-                Console.WriteLine("Service '" + ServiceName + "' is not registered; nothing to do.");
+                Console.WriteLine("Service '" + WindowsServiceName + "' is not registered; nothing to do.");
             }
 
             return 0;
@@ -425,6 +487,9 @@ internal sealed class Program : IDisposable
             return 1;
         }
     }
+
+    private static bool ServiceExists(RegistryKey servicesKey, string name)
+        => servicesKey.GetSubKeyNames().Contains(name, StringComparer.OrdinalIgnoreCase);
 
     #endregion
 

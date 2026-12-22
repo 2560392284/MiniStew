@@ -48,6 +48,10 @@ public sealed class SystemMetricsCollector : CollectorBase
             {
                 topMemory.Add(ToProcessInfo(process));
             }
+            else
+            {
+                break;
+            }
         }
 
         var cpuSorted = new List<ProcessMemoryInfo>(processes);

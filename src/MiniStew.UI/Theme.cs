@@ -27,6 +27,9 @@ internal static class Theme
     public static readonly Font BodyFont = new("Microsoft YaHei UI", 9.5f, FontStyle.Regular);
     public static readonly Font SmallFont = new("Microsoft YaHei UI", 8.5f, FontStyle.Regular);
     public static readonly Font ButtonFont = new("Microsoft YaHei UI", 9.5f, FontStyle.Bold);
+    public static readonly Font NavFont = new("Microsoft YaHei UI", 10.5f, FontStyle.Regular);
+    public static readonly Font NavSelectedFont = new("Microsoft YaHei UI", 10.5f, FontStyle.Bold);
+    public static readonly Font PrimaryActionFont = new("Microsoft YaHei UI", 11f, FontStyle.Bold);
 
     /// <summary>创建统一样式的按钮</summary>
     public static Button CreateButton(string text, Color? backColor = null, int width = 120, int height = 34)

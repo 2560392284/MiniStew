@@ -71,7 +71,7 @@ public class AcceleratePage : UserControl
         _buttonScan.Text = "开始扫描并加速";
         _buttonScan.Width = 170;
         _buttonScan.Height = 44;
-        _buttonScan.Font = new Font("Microsoft YaHei UI", 11f, FontStyle.Bold);
+        _buttonScan.Font = Theme.PrimaryActionFont;
         _buttonScan.BackColor = Theme.Accent;
         _buttonScan.ForeColor = Color.White;
         _buttonScan.FlatStyle = FlatStyle.Flat;

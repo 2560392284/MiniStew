@@ -5,4 +5,7 @@
     <Nullable>enable</Nullable>
     <RootNamespace>MiniStew.Core</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.IO.Pipes.AccessControl" Version="6.0.0-preview.5.21301.5" />
+  </ItemGroup>
 </Project>

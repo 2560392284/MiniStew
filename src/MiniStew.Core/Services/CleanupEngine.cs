@@ -283,8 +283,20 @@ public sealed class CleanupEngine
                 target.Id, target.DisplayName, false, 0, 0, $"清空回收站失败（HRESULT 0x{hr:X8}）");
         }
 
-        var fileCount = itemsBefore > int.MaxValue ? int.MaxValue : (int)itemsBefore;
-        return new CleanupItemOutcome(target.Id, target.DisplayName, true, bytesBefore, fileCount, null);
+        // 清空后复查实际释放量，避免清空失败或部分失败时误报
+        var after = new NativeMethods.ShQueryRbInfo
+        {
+            Size = Marshal.SizeOf<NativeMethods.ShQueryRbInfo>()
+        };
+        var afterHr = NativeMethods.SHQueryRecycleBin(null, ref after);
+        var actualBytes = afterHr == 0 && after.SizeBytes < bytesBefore
+            ? bytesBefore - after.SizeBytes
+            : 0;
+        var actualItems = afterHr == 0 && after.ItemCount < itemsBefore
+            ? itemsBefore - after.ItemCount
+            : 0;
+        var fileCount = actualItems > int.MaxValue ? int.MaxValue : (int)actualItems;
+        return new CleanupItemOutcome(target.Id, target.DisplayName, true, actualBytes, fileCount, null);
     }
 
     /// <summary>

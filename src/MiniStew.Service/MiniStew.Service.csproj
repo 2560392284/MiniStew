@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\MiniStew.Core\MiniStew.Core.csproj" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
   </ItemGroup>
   <!--
     发布配置：与 UI 保持一致，采用「自包含 + 单文件 + 压缩」。

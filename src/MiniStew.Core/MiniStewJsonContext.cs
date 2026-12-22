@@ -9,6 +9,7 @@ using MiniStew.Core.Models;
 [JsonSourceGenerationOptions(WriteIndented = true, AllowTrailingCommas = true, ReadCommentHandling = System.Text.Json.JsonCommentHandling.Skip)]
 [JsonSerializable(typeof(PopupBlockerSettings))]
 [JsonSerializable(typeof(Dictionary<string, string?>))]
+[JsonSerializable(typeof(SystemSnapshot))]
 internal sealed partial class MiniStewJsonContext : JsonSerializerContext
 {
 }

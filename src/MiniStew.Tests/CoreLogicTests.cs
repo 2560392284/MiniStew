@@ -1,0 +1,63 @@
+namespace MiniStew.Tests;
+
+using MiniStew.Core.Models;
+using MiniStew.Core.Services;
+using Xunit;
+
+/// <summary>核心纯逻辑单元测试 —— 不触碰系统资源，无副作用</summary>
+public sealed class CoreLogicTests
+{
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("explorer", true)]
+    [InlineData("EXPLORER.EXE", true)]
+    [InlineData("lsass.exe", true)]
+    [InlineData("ministew.service", true)]
+    [InlineData("notepad.exe", false)]
+    [InlineData("myexplorer.exe", false)]
+    public void ProtectedProcessNames_AreMatchedIgnoringCaseAndExtension(string? name, bool expected)
+    {
+        Assert.Equal(expected, ProcessManager.IsProtectedProcessName(name));
+    }
+
+    [Theory]
+    [InlineData(0L, "0 B")]
+    [InlineData(1024L, "1.00 KB")]
+    [InlineData(1024L * 1024, "1.00 MB")]
+    [InlineData(1536L * 1024 * 1024, "1.50 GB")]
+    public void FormatSize_FormatsHumanReadableUnits(long bytes, string expected)
+    {
+        Assert.Equal(expected, StorageAnalyzer.FormatSize(bytes));
+    }
+
+    [Fact]
+    public void CleanupScanResult_TotalReleasableBytes_OnlyCountsCleanableItems()
+    {
+        var items = new[]
+        {
+            new CleanupItemInfo("a", "A", "C:\\a", CleanupCategory.UserTemp, 100, 1, true, null, CleanupRiskLevel.Low),
+            new CleanupItemInfo("b", "B", "C:\\b", CleanupCategory.SystemTemp, 200, 2, false, "权限不足", CleanupRiskLevel.Low),
+            new CleanupItemInfo("c", "C", "C:\\c", CleanupCategory.BrowserCache, 50, 1, true, null, CleanupRiskLevel.Medium)
+        };
+        var result = new CleanupScanResult(items, DateTime.UtcNow, TimeSpan.FromMilliseconds(1));
+
+        Assert.Equal(150, result.TotalReleasableBytes);
+    }
+
+    [Fact]
+    public void AccelerateReport_ReleasedTotalBytes_SumsDiskAndMemory()
+    {
+        var report = new AccelerateReport(
+            Success: true,
+            ReleasedDiskBytes: 300,
+            ReleasedMemoryBytes: 70,
+            CleanedItemCount: 1,
+            FilesDeleted: 3,
+            TerminatedProcesses: [],
+            Failures: [],
+            Duration: TimeSpan.FromSeconds(1));
+
+        Assert.Equal(370, report.ReleasedTotalBytes);
+    }
+}

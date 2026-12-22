@@ -38,6 +38,9 @@ jobs:
       - name: Build (Release)
         run: dotnet build "${{ env.SOLUTION_PATH }}" -c Release --no-restore -warnaserror
 
+      - name: Test
+        run: dotnet test "${{ env.SOLUTION_PATH }}" -c Release --no-build
+
       - name: Publish (Release, win-x64, single file)
         run: |
           dotnet publish "${{ env.UI_PROJECT }}" -c Release -r win-x64

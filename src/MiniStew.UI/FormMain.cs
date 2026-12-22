@@ -79,7 +79,7 @@ public class FormMain : Form
             Padding = new Padding(18, 16, 18, 10)
         };
 
-        var brandTitle = Theme.CreateLabel("MiniStew", new Font("Microsoft YaHei UI", 17f, FontStyle.Bold), Theme.TextPrimary, autoSize: false);
+        var brandTitle = Theme.CreateLabel("MiniStew", Theme.TitleFont, Theme.TextPrimary, autoSize: false);
         brandTitle.Dock = DockStyle.Top;
         brandTitle.Height = 30;
         brandTitle.TextAlign = ContentAlignment.MiddleLeft;
@@ -106,7 +106,7 @@ public class FormMain : Form
                 Height = 46,
                 FlatStyle = FlatStyle.Flat,
                 TextAlign = ContentAlignment.MiddleLeft,
-                Font = new Font("Microsoft YaHei UI", 10.5f, FontStyle.Regular),
+                Font = Theme.NavFont,
                 ForeColor = Theme.TextPrimary,
                 BackColor = Theme.Surface,
                 Cursor = Cursors.Hand,
@@ -153,7 +153,7 @@ public class FormMain : Form
             var selected = i == index;
             _navButtons[i].BackColor = selected ? Color.FromArgb(0, 90, 158) : Theme.Surface;
             _navButtons[i].ForeColor = selected ? Color.White : Theme.TextPrimary;
-            _navButtons[i].Font = new Font("Microsoft YaHei UI", 10.5f, selected ? FontStyle.Bold : FontStyle.Regular);
+            _navButtons[i].Font = selected ? Theme.NavSelectedFont : Theme.NavFont;
         }
 
         if (ReferenceEquals(_currentPage, page)) return;
