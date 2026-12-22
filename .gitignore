@@ -1,0 +1,68 @@
+# Build results
+bin/
+obj/
+*.binlog
+
+# Visual Studio / IDE caches
+.vs/
+.vscode/
+*.user
+*.suo
+*.cache
+*.pidb
+*.pdb.user
+*.log
+*.bsc
+*.sdf
+
+# Rider
+.idea/
+*.iml
+
+# NuGet packages
+packages/
+*.nupkg
+nuget.config
+NuGet.Config
+
+# Node modules (if any tooling uses it)
+node_modules/
+
+# Logs & temp data
+Logs/
+temp/
+*.tmp
+*.tmp.*
+
+# OS junk
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.Spotlight-V100
+.Trashes
+
+# User-specific settings (keep per-machine)
+appsettings.Development.json
+
+# Generated files
+*.generated.cs
+*.g.i.cs
+
+# Docker-related (optional)
+.dockerignore
+Dockerfile*
+
+# Secrets — never commit credentials or tokens
+*.key
+*.pfx
+secrets.json
+
+# MiniStew specific artifacts
+MiniStew.Service.InstallState.txt
+ServiceInstaller.log
+
+# Backup copies of hand-edited files
+*.bak
+*.orig
+~*

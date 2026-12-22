@@ -1,0 +1,30 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-327F-4BB2-A99D-2D6C88B9E4C6}") = "MiniStew.Core", "src\MiniStew.Core\MiniStew.Core.csproj", "c5b7e8a0-a5f1-4d3e-b1a8-9c2d4e5f6a7b"
+EndProject
+Project("{FAE04EC0-327F-4BB2-A99D-2D6C88B9E4C6}") = "MiniStew.Service", "src\MiniStew.Service\MiniStew.Service.csproj", "d6c8f9b1-b6g2-5e4f-c2b9-ad3e5f6g7h8i"
+EndProject
+Project("{FAE04EC0-327F-4BB2-A99D-2D6C88B9E4C6}") = "MiniStew.UI", "src\MiniStew.UI\MiniStew.UI.csproj", "e7d9ga02-c7h3-6f5g-d3ca-be4f6g7h8i9j"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		c5b7e8a0-a5f1-4d3e-b1a8-9c2d4e5f6a7b.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		c5b7e8a0-a5f1-4d3e-b1a8-9c2d4e5f6a7b.Debug|Any CPU.Build.0 = Debug|Any CPU
+		c5b7e8a0-a5f1-4d3e-b1a8-9c2d4e5f6a7b.Release|Any CPU.ActiveCfg = Release|Any CPU
+		c5b7e8a0-a5f1-4d3e-b1a8-9c2d4e5f6a7b.Release|Any CPU.Build.0 = Release|Any CPU
+		d6c8f9b1-b6g2-5e4f-c2b9-ad3e5f6g7h8i.Debug|Any CPU.ActiveCfg = Debug|x64
+		d6c8f9b1-b6g2-5e4f-c2b9-ad3e5f6g7h8i.Debug|Any CPU.Build.0 = Debug|x64
+		d6c8f9b1-b6g2-5e4f-c2b9-ad3e5f6g7h8i.Release|Any CPU.ActiveCfg = Release|x64
+		d6c8f9b1-b6g2-5e4f-c2b9-ad3e5f6g7h8i.Release|Any CPU.Build.0 = Release|x64
+		e7d9ga02-c7h3-6f5g-d3ca-be4f6g7h8i9j.Debug|Any CPU.ActiveCfg = Debug|x64
+		e7d9ga02-c7h3-6f5g-d3ca-be4f6g7h8i9j.Debug|Any CPU.Build.0 = Debug|x64
+		e7d9ga02-c7h3-6f5g-d3ca-be4f6g7h8i9j.Release|Any CPU.ActiveCfg = Release|x64
+		e7d9ga02-c7h3-6f5g-d3ca-be4f6g7h8i9j.Release|Any CPU.Build.0 = Release|x64
+	EndGlobalSection
+EndGlobal

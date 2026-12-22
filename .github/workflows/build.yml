@@ -1,0 +1,72 @@
+name: build
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+env:
+  DOTNET_VERSION: '8.0.x'
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  SOLUTION_PATH: 'MiniStew.sln'
+  UI_PROJECT: 'src/MiniStew.UI/MiniStew.UI.csproj'
+  SERVICE_PROJECT: 'src/MiniStew.Service/MiniStew.Service.csproj'
+
+jobs:
+  build:
+    name: Build (Windows x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET ${{ env.DOTNET_VERSION }}
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Show SDK info
+        run: dotnet --info
+
+      - name: Restore
+        run: dotnet restore "${{ env.SOLUTION_PATH }}" -r win-x64
+
+      - name: Build (Release)
+        run: dotnet build "${{ env.SOLUTION_PATH }}" -c Release --no-restore -warnaserror
+
+      - name: Publish (Release, win-x64, single file)
+        run: |
+          dotnet publish "${{ env.UI_PROJECT }}" -c Release -r win-x64
+          dotnet publish "${{ env.SERVICE_PROJECT }}" -c Release -r win-x64
+
+      - name: Collect artifacts
+        shell: pwsh
+        run: |
+          $ui = "src/MiniStew.UI/bin/Release/net8.0-windows/win-x64/publish"
+          $service = "src/MiniStew.Service/bin/Release/net8.0-windows/win-x64/publish"
+          if (Test-Path $ui/MiniStew.UI.exe) {
+            "{0:N2} MB  MiniStew.UI.exe" -f ((Get-Item $ui/MiniStew.UI.exe).Length / 1MB)
+          } else { throw "MiniStew.UI.exe 未生成" }
+          if (Test-Path $service/MiniStew.Service.exe) {
+            "{0:N2} MB  MiniStew.Service.exe" -f ((Get-Item $service/MiniStew.Service.exe).Length / 1MB)
+          } else { throw "MiniStew.Service.exe 未生成" }
+
+      - name: Upload UI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiniStew.UI-win-x64
+          path: src/MiniStew.UI/bin/Release/net8.0-windows/win-x64/publish/MiniStew.UI.exe
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload Service artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiniStew.Service-win-x64
+          path: src/MiniStew.Service/bin/Release/net8.0-windows/win-x64/publish/MiniStew.Service.exe
+          if-no-files-found: error
+          retention-days: 7
