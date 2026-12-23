@@ -21,17 +21,17 @@ public sealed class AccelerateResultDialog : Form
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
-        BackColor = Color.FromArgb(32, 34, 37);
-        ForeColor = Color.Gainsboro;
-        Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Regular, GraphicsUnit.Point);
+        BackColor = Theme.Background;
+        ForeColor = Theme.TextPrimary;
+        Font = Theme.BodyFont;
 
         var summary = new Label
         {
             Dock = DockStyle.Top,
             Height = 96,
             Padding = new Padding(18, 14, 18, 0),
-            Font = new Font("Microsoft YaHei UI", 11f, FontStyle.Bold),
-            ForeColor = report.Success ? Color.FromArgb(120, 210, 150) : Color.FromArgb(240, 200, 120),
+            Font = Theme.SectionFont,
+            ForeColor = report.Success ? Theme.Success : Theme.Warning,
             Text = $"共释放 {FormatBytes(report.ReleasedTotalBytes)}" + Environment.NewLine +
                    $"磁盘清理：{FormatBytes(report.ReleasedDiskBytes)}（{report.CleanedItemCount} 项，{report.FilesDeleted} 个文件）" + Environment.NewLine +
                    $"内存优化：{FormatBytes(report.ReleasedMemoryBytes)}    结束进程：{report.TerminatedProcesses.Count} 个    耗时：{report.Duration.TotalSeconds:F1} 秒"
@@ -43,10 +43,10 @@ public sealed class AccelerateResultDialog : Form
             Multiline = true,
             ReadOnly = true,
             ScrollBars = ScrollBars.Vertical,
-            BackColor = Color.FromArgb(26, 28, 31),
-            ForeColor = Color.Gainsboro,
+            BackColor = Theme.GridBackground,
+            ForeColor = Theme.TextPrimary,
             BorderStyle = BorderStyle.FixedSingle,
-            Font = new Font("Consolas", 9.5f, FontStyle.Regular, GraphicsUnit.Point),
+            Font = Theme.MonoFont,
             Text = BuildDetails(report)
         };
 
@@ -55,11 +55,16 @@ public sealed class AccelerateResultDialog : Form
             Text = "关闭",
             Dock = DockStyle.Right,
             Width = 110,
-            BackColor = Color.FromArgb(0, 120, 212),
-            ForeColor = Color.White,
+            BackColor = Theme.Accent,
+            ForeColor = Theme.TextOnAccent,
+            Font = Theme.ButtonFont,
             FlatStyle = FlatStyle.Flat,
+            Cursor = Cursors.Hand,
             DialogResult = DialogResult.OK
         };
+        button.FlatAppearance.BorderSize = 1;
+        button.FlatAppearance.BorderColor = Theme.Accent;
+        button.FlatAppearance.MouseOverBackColor = Theme.AccentHover;
 
         var buttonPanel = new Panel
         {

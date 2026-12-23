@@ -48,14 +48,22 @@ public class StartupPage : UserControl
             Padding = new Padding(20, 16, 20, 16)
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48f));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58f));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 50f));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 30f));
 
-        var header = Theme.CreateLabel("启动项管理", Theme.TitleFont, Theme.TextPrimary, autoSize: false);
-        header.Dock = DockStyle.Fill;
-        header.TextAlign = ContentAlignment.MiddleLeft;
+        var header = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Background };
+        var headerTitle = Theme.CreateLabel("启动项管理", Theme.TitleFont, Theme.TextPrimary, autoSize: false);
+        headerTitle.Dock = DockStyle.Top;
+        headerTitle.Height = 34;
+        headerTitle.TextAlign = ContentAlignment.MiddleLeft;
+        var headerSub = Theme.CreateLabel("注册表 Run/RunOnce、启动文件夹与计划任务", Theme.SmallFont, Theme.TextSecondary, autoSize: false);
+        headerSub.Dock = DockStyle.Top;
+        headerSub.Height = 18;
+        headerSub.TextAlign = ContentAlignment.MiddleLeft;
+        header.Controls.Add(headerSub);
+        header.Controls.Add(headerTitle);
         root.Controls.Add(header, 0, 0);
 
         var toolbar = new FlowLayoutPanel
@@ -89,10 +97,13 @@ public class StartupPage : UserControl
         {
             button.Height = 34;
             button.Font = Theme.ButtonFont;
-            button.ForeColor = Color.White;
             button.FlatStyle = FlatStyle.Flat;
             button.UseVisualStyleBackColor = false;
-            button.FlatAppearance.BorderSize = 0;
+            button.FlatAppearance.BorderSize = 1;
+            button.FlatAppearance.BorderColor = button.BackColor == Theme.SurfaceAlt ? Theme.Border : button.BackColor;
+            button.FlatAppearance.MouseOverBackColor = button.BackColor == Theme.Danger ? Theme.DangerHover
+                : (button.BackColor == Theme.Success ? Theme.SuccessHover : Theme.Hover);
+            button.FlatAppearance.MouseDownBackColor = button.BackColor == Theme.SurfaceAlt ? Theme.SurfaceAlt : button.BackColor;
             button.Cursor = Cursors.Hand;
             button.Margin = new Padding(0, 6, 10, 0);
             toolbar.Controls.Add(button);
@@ -100,6 +111,8 @@ public class StartupPage : UserControl
 
         root.Controls.Add(toolbar, 0, 1);
 
+        var gridCard = Theme.CreateCard(padding: 0);
+        gridCard.Margin = new Padding(0, 4, 0, 4);
         Theme.StyleGrid(_grid);
         _grid.Dock = DockStyle.Fill;
         _grid.ReadOnly = false;
@@ -114,7 +127,8 @@ public class StartupPage : UserControl
         {
             if (_grid.IsCurrentCellDirty) _grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
         };
-        root.Controls.Add(_grid, 0, 2);
+        gridCard.Controls.Add(_grid);
+        root.Controls.Add(gridCard, 0, 2);
 
         _lblStatus.Text = "正在读取启动项…";
         _lblStatus.Dock = DockStyle.Fill;
@@ -235,9 +249,9 @@ public class StartupPage : UserControl
         _lblStatus.Text = $"共 {result.Items.Count} 项（已启用 {result.EnabledCount} / 已禁用 {result.DisabledCount}），" +
                           $"采集耗时 {result.Duration.TotalMilliseconds:F0} ms{warningText}";
 
-        _btnDisable.Enabled = result.EnabledCount > 0;
-        _btnEnable.Enabled = result.DisabledCount > 0;
-        _btnRestoreAll.Enabled = result.DisabledCount > 0;
+        ApplyButtonState(_btnDisable, result.EnabledCount > 0, Theme.Danger);
+        ApplyButtonState(_btnEnable, result.DisabledCount > 0, Theme.Success);
+        ApplyButtonState(_btnRestoreAll, result.DisabledCount > 0, Theme.SurfaceAlt);
     }
 
     #endregion
@@ -395,13 +409,19 @@ public class StartupPage : UserControl
 
     private void SetBusy(bool busy, string? status)
     {
-        _btnRefresh.Enabled = !busy;
-        _btnDisable.Enabled = !busy && (_result?.EnabledCount ?? 0) > 0;
-        _btnEnable.Enabled = !busy && (_result?.DisabledCount ?? 0) > 0;
-        _btnRestoreAll.Enabled = !busy && (_result?.DisabledCount ?? 0) > 0;
+        ApplyButtonState(_btnRefresh, !busy, Theme.SurfaceAlt);
+        ApplyButtonState(_btnDisable, !busy && (_result?.EnabledCount ?? 0) > 0, Theme.Danger);
+        ApplyButtonState(_btnEnable, !busy && (_result?.DisabledCount ?? 0) > 0, Theme.Success);
+        ApplyButtonState(_btnRestoreAll, !busy && (_result?.DisabledCount ?? 0) > 0, Theme.SurfaceAlt);
         _grid.Enabled = !busy;
 
         if (status is not null) _lblStatus.Text = status;
+    }
+
+    private static void ApplyButtonState(Button button, bool enabled, Color normal)
+    {
+        if (enabled) Theme.StyleEnabledButton(button, normal);
+        else Theme.StyleDisabledButton(button, normal);
     }
 
     #endregion

@@ -23,9 +23,9 @@ public class StoragePage : UserControl
     private readonly Button _btnPickFolder = new();
     private readonly Button _btnAnalyze = new();
     private readonly Button _btnCancel = new();
-    private readonly ProgressBar _progress = new();
+    private readonly Theme.DarkProgressBar _progress = new();
     private readonly Label _lblProgress = new();
-    private readonly TabControl _tabs = new();
+    private readonly Theme.DarkTabView _tabs = new();
     private readonly DataGridView _gridDirs = new();
     private readonly DataGridView _gridLarge = new();
     private readonly DataGridView _gridDup = new();
@@ -62,25 +62,35 @@ public class StoragePage : UserControl
             Padding = new Padding(20, 16, 20, 16)
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 44f));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42f));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58f));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54f));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 34f));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 26f));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48f));
 
-        var header = Theme.CreateLabel("存储分析", Theme.TitleFont, Theme.TextPrimary, autoSize: false);
-        header.Dock = DockStyle.Fill;
-        header.TextAlign = ContentAlignment.MiddleLeft;
+        var header = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Background };
+        var headerTitle = Theme.CreateLabel("存储分析", Theme.TitleFont, Theme.TextPrimary, autoSize: false);
+        headerTitle.Dock = DockStyle.Top;
+        headerTitle.Height = 34;
+        headerTitle.TextAlign = ContentAlignment.MiddleLeft;
+        var headerSub = Theme.CreateLabel("目录占用、大文件与重复文件检查（删除一律走回收站）", Theme.SmallFont, Theme.TextSecondary, autoSize: false);
+        headerSub.Dock = DockStyle.Top;
+        headerSub.Height = 18;
+        headerSub.TextAlign = ContentAlignment.MiddleLeft;
+        header.Controls.Add(headerSub);
+        header.Controls.Add(headerTitle);
         root.Controls.Add(header, 0, 0);
 
         // 目录选择行
+        var pickerCard = Theme.CreateCard(padding: 4);
+        pickerCard.Margin = new Padding(0, 2, 0, 2);
         var pickerRow = new FlowLayoutPanel
         {
             Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
-            BackColor = Theme.Background
+            BackColor = Theme.Surface
         };
 
         var lblDrive = Theme.CreateLabel("盘符：", Theme.BodyFont, Theme.TextSecondary);
@@ -89,10 +99,7 @@ public class StoragePage : UserControl
         _cmbDrive.Width = 150;
         _cmbDrive.Height = 28;
         _cmbDrive.DropDownStyle = ComboBoxStyle.DropDownList;
-        _cmbDrive.FlatStyle = FlatStyle.Flat;
-        _cmbDrive.BackColor = Theme.Surface;
-        _cmbDrive.ForeColor = Theme.TextPrimary;
-        _cmbDrive.Font = Theme.BodyFont;
+        Theme.StyleComboBox(_cmbDrive);
         _cmbDrive.Margin = new Padding(0, 5, 10, 0);
         _cmbDrive.SelectedIndexChanged += (_, _) => _selectedPath = SelectedDriveRoot();
 
@@ -101,10 +108,12 @@ public class StoragePage : UserControl
         _btnPickFolder.Height = 30;
         _btnPickFolder.Font = Theme.ButtonFont;
         _btnPickFolder.BackColor = Theme.SurfaceAlt;
-        _btnPickFolder.ForeColor = Color.White;
+        _btnPickFolder.ForeColor = Theme.TextPrimary;
         _btnPickFolder.FlatStyle = FlatStyle.Flat;
         _btnPickFolder.UseVisualStyleBackColor = false;
-        _btnPickFolder.FlatAppearance.BorderSize = 0;
+        _btnPickFolder.FlatAppearance.BorderSize = 1;
+        _btnPickFolder.FlatAppearance.BorderColor = Theme.Border;
+        _btnPickFolder.FlatAppearance.MouseOverBackColor = Theme.Hover;
         _btnPickFolder.Cursor = Cursors.Hand;
         _btnPickFolder.Margin = new Padding(0, 4, 10, 0);
         _btnPickFolder.Click += OnPickFolderClicked;
@@ -117,7 +126,10 @@ public class StoragePage : UserControl
         _btnAnalyze.ForeColor = Color.White;
         _btnAnalyze.FlatStyle = FlatStyle.Flat;
         _btnAnalyze.UseVisualStyleBackColor = false;
-        _btnAnalyze.FlatAppearance.BorderSize = 0;
+        _btnAnalyze.FlatAppearance.BorderSize = 1;
+        _btnAnalyze.FlatAppearance.BorderColor = Theme.Accent;
+        _btnAnalyze.FlatAppearance.MouseOverBackColor = Theme.AccentHover;
+        _btnAnalyze.FlatAppearance.MouseDownBackColor = Theme.AccentPressed;
         _btnAnalyze.Cursor = Cursors.Hand;
         _btnAnalyze.Margin = new Padding(0, 4, 10, 0);
         _btnAnalyze.Click += async (_, _) => await AnalyzeAsync().ConfigureAwait(true);
@@ -130,9 +142,11 @@ public class StoragePage : UserControl
         _btnCancel.ForeColor = Color.White;
         _btnCancel.FlatStyle = FlatStyle.Flat;
         _btnCancel.UseVisualStyleBackColor = false;
-        _btnCancel.FlatAppearance.BorderSize = 0;
+        _btnCancel.FlatAppearance.BorderSize = 1;
+        _btnCancel.FlatAppearance.BorderColor = Theme.Danger;
+        _btnCancel.FlatAppearance.MouseOverBackColor = Theme.DangerHover;
         _btnCancel.Cursor = Cursors.Hand;
-        _btnCancel.Enabled = false;
+        StyleButton(_btnCancel, false, Theme.Danger);
         _btnCancel.Margin = new Padding(0, 4, 10, 0);
         _btnCancel.Click += (_, _) => CancelScan();
 
@@ -141,13 +155,16 @@ public class StoragePage : UserControl
         pickerRow.Controls.Add(_btnPickFolder);
         pickerRow.Controls.Add(_btnAnalyze);
         pickerRow.Controls.Add(_btnCancel);
-        root.Controls.Add(pickerRow, 0, 1);
+        pickerCard.Controls.Add(pickerRow);
+        root.Controls.Add(pickerCard, 0, 1);
 
+        var progressCard = Theme.CreateCard(padding: 6);
+        progressCard.Margin = new Padding(0, 4, 0, 4);
         _progress.Dock = DockStyle.Fill;
-        _progress.Style = ProgressBarStyle.Continuous;
         _progress.Maximum = 100;
-        _progress.Margin = new Padding(0, 4, 0, 4);
-        root.Controls.Add(_progress, 0, 2);
+        Theme.StyleProgressBar(_progress);
+        progressCard.Controls.Add(_progress);
+        root.Controls.Add(progressCard, 0, 2);
 
         _lblProgress.Text = "请选择盘符或文件夹后点击「开始分析」。";
         _lblProgress.Dock = DockStyle.Fill;
@@ -156,13 +173,13 @@ public class StoragePage : UserControl
         _lblProgress.Font = Theme.SmallFont;
         root.Controls.Add(_lblProgress, 0, 3);
 
-        _tabs.Dock = DockStyle.Fill;
-        _tabs.Font = Theme.SmallFont;
-        _tabs.Padding = new Point(12, 4);
+        var tabsCard = Theme.CreateCard(padding: 8);
+        tabsCard.Margin = new Padding(0, 4, 0, 4);
+        tabsCard.Controls.Add(_tabs);
 
-        var tabDirs = new TabPage("目录大小占比") { BackColor = Theme.Background, ForeColor = Theme.TextPrimary };
-        var tabLarge = new TabPage("大文件 Top 100") { BackColor = Theme.Background, ForeColor = Theme.TextPrimary };
-        var tabDup = new TabPage("重复文件") { BackColor = Theme.Background, ForeColor = Theme.TextPrimary };
+        var tabDirs = new Panel { BackColor = Theme.Surface, ForeColor = Theme.TextPrimary };
+        var tabLarge = new Panel { BackColor = Theme.Surface, ForeColor = Theme.TextPrimary };
+        var tabDup = new Panel { BackColor = Theme.Surface, ForeColor = Theme.TextPrimary };
 
         StyleGrid(_gridDirs);
         _gridDirs.Columns.Add(TextColumn("目录名称", 160, true));
@@ -206,10 +223,10 @@ public class StoragePage : UserControl
             };
         }
 
-        _tabs.TabPages.Add(tabDirs);
-        _tabs.TabPages.Add(tabLarge);
-        _tabs.TabPages.Add(tabDup);
-        root.Controls.Add(_tabs, 0, 4);
+        _tabs.AddPage("目录大小占比", tabDirs);
+        _tabs.AddPage("大文件 Top 100", tabLarge);
+        _tabs.AddPage("重复文件", tabDup);
+        root.Controls.Add(tabsCard, 0, 4);
 
         // 底部操作区
         var footer = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Background };
@@ -223,9 +240,11 @@ public class StoragePage : UserControl
         _btnDelete.ForeColor = Color.White;
         _btnDelete.FlatStyle = FlatStyle.Flat;
         _btnDelete.UseVisualStyleBackColor = false;
-        _btnDelete.FlatAppearance.BorderSize = 0;
+        _btnDelete.FlatAppearance.BorderSize = 1;
+        _btnDelete.FlatAppearance.BorderColor = Theme.Danger;
+        _btnDelete.FlatAppearance.MouseOverBackColor = Theme.DangerHover;
         _btnDelete.Cursor = Cursors.Hand;
-        _btnDelete.Enabled = false;
+        StyleButton(_btnDelete, false, Theme.Danger);
         _btnDelete.Click += async (_, _) => await DeleteSelectedAsync().ConfigureAwait(true);
 
         _lblSelection.Text = "已勾选 0 个文件，可释放 0 B";
@@ -381,7 +400,7 @@ public class StoragePage : UserControl
         _busy = true;
         SetBusy(true);
         _cts = new CancellationTokenSource();
-        _progress.Style = ProgressBarStyle.Marquee;
+        _progress.Value = 0;
 
         var progress = new Progress<StorageScanProgress>(OnProgress);
 
@@ -395,21 +414,18 @@ public class StoragePage : UserControl
 
             _result = result;
             Populate(result);
-            _progress.Style = ProgressBarStyle.Continuous;
             _progress.Value = 100;
             _lblProgress.Text = $"分析完成：共 {result.FileCount} 个文件，{StorageAnalyzer.FormatSize(result.TotalBytes)}，" +
                                 $"跳过无权限目录 {result.SkippedDirectoryCount} 个，耗时 {result.Duration.TotalSeconds:F1} 秒。";
         }
         catch (OperationCanceledException)
         {
-            _progress.Style = ProgressBarStyle.Continuous;
             _progress.Value = 0;
             _lblProgress.Text = "已取消本次分析，列表未更新。";
         }
         catch (Exception ex)
         {
             FileLogger.Error("存储分析失败", ex);
-            _progress.Style = ProgressBarStyle.Continuous;
             _progress.Value = 0;
             _lblProgress.Text = "分析失败：" + ex.Message;
             MessageBox.Show(FindForm(), "分析失败：" + ex.Message, "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -429,7 +445,7 @@ public class StoragePage : UserControl
         {
             _cts.Cancel();
             _lblProgress.Text = "正在取消…";
-            _btnCancel.Enabled = false;
+        StyleButton(_btnCancel, false, Theme.Danger);
         }
     }
 
@@ -500,7 +516,7 @@ public class StoragePage : UserControl
         foreach (var file in files) bytes += file.Size;
 
         _lblSelection.Text = $"已勾选 {files.Count} 个文件，可释放 {StorageAnalyzer.FormatSize(bytes)}";
-        _btnDelete.Enabled = !_busy && files.Count > 0;
+        StyleButton(_btnDelete, !_busy && files.Count > 0, Theme.Danger);
     }
 
     private List<FileRow> CollectCheckedFiles()
@@ -616,12 +632,18 @@ public class StoragePage : UserControl
 
     private void SetBusy(bool busy)
     {
-        _btnAnalyze.Enabled = !busy;
-        _btnPickFolder.Enabled = !busy;
+        StyleButton(_btnAnalyze, !busy, Theme.Accent);
+        StyleButton(_btnPickFolder, !busy, Theme.SurfaceAlt);
         _cmbDrive.Enabled = !busy;
-        _btnCancel.Enabled = busy;
-        _btnDelete.Enabled = !busy && CollectCheckedFiles().Count > 0;
+        StyleButton(_btnCancel, busy, Theme.Danger);
+        StyleButton(_btnDelete, !busy && CollectCheckedFiles().Count > 0, Theme.Danger);
 
-        if (!busy) _progress.Style = ProgressBarStyle.Continuous;
+        _progress.Invalidate();
+    }
+
+    private static void StyleButton(Button button, bool enabled, Color normal)
+    {
+        if (enabled) Theme.StyleEnabledButton(button, normal);
+        else Theme.StyleDisabledButton(button, normal);
     }
 }

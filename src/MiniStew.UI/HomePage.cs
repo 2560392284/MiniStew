@@ -55,13 +55,21 @@ public class HomePage : UserControl
             Padding = new Padding(20, 16, 20, 16)
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48f));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58f));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 96f));
 
-        var header = Theme.CreateLabel("系统概览", Theme.TitleFont, Theme.TextPrimary, autoSize: false);
-        header.Dock = DockStyle.Fill;
-        header.TextAlign = ContentAlignment.MiddleLeft;
+        var header = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Background };
+        var headerTitle = Theme.CreateLabel("系统概览", Theme.TitleFont, Theme.TextPrimary, autoSize: false);
+        headerTitle.Dock = DockStyle.Top;
+        headerTitle.Height = 34;
+        headerTitle.TextAlign = ContentAlignment.MiddleLeft;
+        var headerSub = Theme.CreateLabel("实时系统指标与守护进程快照", Theme.SmallFont, Theme.TextSecondary, autoSize: false);
+        headerSub.Dock = DockStyle.Top;
+        headerSub.Height = 18;
+        headerSub.TextAlign = ContentAlignment.MiddleLeft;
+        header.Controls.Add(headerSub);
+        header.Controls.Add(headerTitle);
         root.Controls.Add(header, 0, 0);
 
         var gaugeHost = new FlowLayoutPanel
@@ -75,14 +83,17 @@ public class HomePage : UserControl
 
         foreach (var gauge in new[] { _gaugeCpu, _gaugeMemory, _gaugeDisk })
         {
-            gauge.Size = new Size(250, 250);
+            gauge.Size = new Size(270, 270);
             gauge.Margin = new Padding(0, 0, 24, 0);
             gaugeHost.Controls.Add(gauge);
         }
 
         root.Controls.Add(gaugeHost, 0, 1);
 
-        var footer = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Background };
+        var footer = Theme.CreateCard(padding: 0);
+        footer.Dock = DockStyle.Fill;
+        footer.Margin = new Padding(0, 8, 0, 0);
+        footer.Padding = new Padding(0);
 
         _buttonAccelerate.Text = "一键加速";
         _buttonAccelerate.Width = 170;
@@ -95,6 +106,8 @@ public class HomePage : UserControl
         _buttonAccelerate.Cursor = Cursors.Hand;
         _buttonAccelerate.UseVisualStyleBackColor = false;
         _buttonAccelerate.FlatAppearance.BorderSize = 0;
+        _buttonAccelerate.FlatAppearance.MouseOverBackColor = Theme.AccentHover;
+        _buttonAccelerate.FlatAppearance.MouseDownBackColor = Theme.AccentPressed;
         _buttonAccelerate.Click += (_, _) => AccelerateRequested?.Invoke(this, EventArgs.Empty);
 
         _lblStatus.Text = "正在读取系统状态…";
@@ -107,6 +120,11 @@ public class HomePage : UserControl
 
         footer.Controls.Add(_lblStatus);
         footer.Controls.Add(_buttonAccelerate);
+        footer.Paint += (_, e) =>
+        {
+            using var pen = new Pen(Theme.Border);
+            e.Graphics.DrawLine(pen, _buttonAccelerate.Width, 12, _buttonAccelerate.Width, footer.Height - 12);
+        };
         root.Controls.Add(footer, 0, 2);
 
         Controls.Add(root);

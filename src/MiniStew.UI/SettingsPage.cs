@@ -34,14 +34,22 @@ public class SettingsPage : UserControl
             Padding = new Padding(20, 16, 20, 16)
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48f));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58f));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 150f));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 210f));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
-        var header = Theme.CreateLabel("设置与关于", Theme.TitleFont, Theme.TextPrimary, autoSize: false);
-        header.Dock = DockStyle.Fill;
-        header.TextAlign = ContentAlignment.MiddleLeft;
+        var header = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Background };
+        var headerTitle = Theme.CreateLabel("设置与关于", Theme.TitleFont, Theme.TextPrimary, autoSize: false);
+        headerTitle.Dock = DockStyle.Top;
+        headerTitle.Height = 34;
+        headerTitle.TextAlign = ContentAlignment.MiddleLeft;
+        var headerSub = Theme.CreateLabel("数据目录、安全策略与版本信息", Theme.SmallFont, Theme.TextSecondary, autoSize: false);
+        headerSub.Dock = DockStyle.Top;
+        headerSub.Height = 18;
+        headerSub.TextAlign = ContentAlignment.MiddleLeft;
+        header.Controls.Add(headerSub);
+        header.Controls.Add(headerTitle);
         root.Controls.Add(header, 0, 0);
 
         root.Controls.Add(BuildPathCard(), 0, 1);
@@ -77,6 +85,7 @@ public class SettingsPage : UserControl
         logPath.Height = 30;
         logPath.TextAlign = ContentAlignment.MiddleLeft;
         var openLog = Theme.CreateButton("打开日志目录", Theme.SurfaceAlt, 130, 30);
+        openLog.ForeColor = Theme.TextPrimary;
         openLog.Click += (_, _) => OpenPath(SafePath(() => FileLogger.LogDirectory));
         logRow.Controls.Add(logPath);
         logRow.Controls.Add(openLog);
@@ -90,6 +99,7 @@ public class SettingsPage : UserControl
         backupPath.Height = 30;
         backupPath.TextAlign = ContentAlignment.MiddleLeft;
         var openBackup = Theme.CreateButton("打开备份目录", Theme.SurfaceAlt, 130, 30);
+        openBackup.ForeColor = Theme.TextPrimary;
         openBackup.Click += (_, _) => OpenPath(SafePath(() => new StartupManager().BackupRootDirectory));
         backupRow.Controls.Add(backupPath);
         backupRow.Controls.Add(openBackup);
@@ -103,8 +113,20 @@ public class SettingsPage : UserControl
     {
         var card = Theme.CreateCard();
 
+        var layout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = Theme.Surface
+        };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28f));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+
+        layout.Controls.Add(Theme.CreateLabel("安全策略", Theme.SectionFont, Theme.TextPrimary), 0, 0);
+
         var text = Theme.CreateLabel(
-            "安全策略\r\n" +
             "· 一键加速：先扫描只统计，执行前逐项确认，系统关键进程与受保护目录一律跳过。\r\n" +
             "· 启动项管理：禁用不删除任何数据。注册表项移动到 HKCU\\Software\\MiniStew\\DisabledStartup，启动文件夹项移动到 MiniStew 备份目录，计划任务仅切换为禁用状态，三者均可原样恢复。\r\n" +
             "· 存储分析：删除一律走回收站（SHFileOperation + FOF_ALLOWUNDO），可从回收站还原；系统目录、pagefile.sys 等受保护路径拒绝删除。\r\n" +
@@ -115,7 +137,8 @@ public class SettingsPage : UserControl
         text.Dock = DockStyle.Fill;
         text.TextAlign = ContentAlignment.TopLeft;
 
-        card.Controls.Add(text);
+        layout.Controls.Add(text, 0, 1);
+        card.Controls.Add(layout);
         return card;
     }
 
@@ -127,16 +150,18 @@ public class SettingsPage : UserControl
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 2,
+            RowCount = 3,
             BackColor = Theme.Surface
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28f));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40f));
 
+        layout.Controls.Add(Theme.CreateLabel("关于", Theme.SectionFont, Theme.TextPrimary), 0, 0);
+
         var info = Theme.CreateLabel(
-            "MiniStew — 轻量 PC 管家\r\n" +
-            $"版本：{typeof(SettingsPage).Assembly.GetName().Version}\r\n" +
+            "MiniStew — 轻量 PC 管家  ·  版本 " + typeof(SettingsPage).Assembly.GetName().Version + "\r\n" +
             "技术栈：.NET 8 + WinForms，NativeAOT 兼容（无反射），全部 Win32 调用集中在 MiniStew.Core.Interop。\r\n" +
             "组件：MiniStew.Core（采集与服务）/ MiniStew.Service（后台守护与命令行验证）/ MiniStew.UI（界面）",
             Theme.BodyFont,
@@ -147,14 +172,16 @@ public class SettingsPage : UserControl
 
         var row = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Theme.Surface, FlowDirection = FlowDirection.LeftToRight, WrapContents = false };
         var openRecycle = Theme.CreateButton("打开回收站", Theme.SurfaceAlt, 120, 32);
+        openRecycle.ForeColor = Theme.TextPrimary;
         openRecycle.Click += (_, _) => OpenPath("shell:RecycleBinFolder");
         var openData = Theme.CreateButton("打开 MiniStew 数据目录", Theme.SurfaceAlt, 170, 32);
+        openData.ForeColor = Theme.TextPrimary;
         openData.Click += (_, _) => OpenPath(SafePath(() => new StartupManager().BackupRootDirectory));
         row.Controls.Add(openRecycle);
         row.Controls.Add(openData);
 
-        layout.Controls.Add(info, 0, 0);
-        layout.Controls.Add(row, 0, 1);
+        layout.Controls.Add(info, 0, 1);
+        layout.Controls.Add(row, 0, 2);
 
         card.Controls.Add(layout);
         return card;

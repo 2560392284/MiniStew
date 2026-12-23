@@ -39,16 +39,17 @@ public sealed class AccelerateDialog : Form
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
-        BackColor = Color.FromArgb(32, 34, 37);
-        ForeColor = Color.Gainsboro;
-        Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Regular, GraphicsUnit.Point);
+        BackColor = Theme.Background;
+        ForeColor = Theme.TextPrimary;
+        Font = Theme.BodyFont;
 
         _labelSummary = new Label
         {
             Dock = DockStyle.Top,
             Height = 42,
             Padding = new Padding(14, 12, 14, 0),
-            ForeColor = Color.FromArgb(190, 195, 200),
+            ForeColor = Theme.TextSecondary,
+            Font = Theme.SmallFont,
             Text = $"扫描完成：发现 {_plan.CleanupItems.Count} 个清理项，可释放约 {FormatBytes(SumReleasable())}；" +
                    $"高内存占用候选进程 {_plan.CandidateProcesses.Count} 个（已隐藏系统关键进程）。"
         };
@@ -61,22 +62,9 @@ public sealed class AccelerateDialog : Form
             AllowUserToResizeRows = false,
             SelectionMode = DataGridViewSelectionMode.FullRowSelect,
             MultiSelect = false,
-            BackgroundColor = Color.FromArgb(26, 28, 31),
-            BorderStyle = BorderStyle.None,
-            GridColor = Color.FromArgb(60, 63, 67),
-            RowHeadersVisible = false,
-            AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-            EnableHeadersVisualStyles = false,
             ReadOnly = false
         };
-
-        _gridCleanup.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(45, 48, 52);
-        _gridCleanup.ColumnHeadersDefaultCellStyle.ForeColor = Color.Gainsboro;
-        _gridCleanup.DefaultCellStyle.BackColor = Color.FromArgb(32, 34, 37);
-        _gridCleanup.DefaultCellStyle.ForeColor = Color.Gainsboro;
-        _gridCleanup.DefaultCellStyle.SelectionBackColor = Color.FromArgb(56, 90, 140);
-        _gridCleanup.DefaultCellStyle.SelectionForeColor = Color.WhiteSmoke;
-        _gridCleanup.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(38, 40, 44);
+        Theme.StyleGrid(_gridCleanup);
 
         _gridCleanup.Columns.Add(new DataGridViewCheckBoxColumn
         {
@@ -140,12 +128,12 @@ public sealed class AccelerateDialog : Form
             var row = _gridCleanup.Rows[index];
             if (!item.CanClean)
             {
-                row.DefaultCellStyle.ForeColor = Color.FromArgb(130, 134, 138);
+                row.DefaultCellStyle.ForeColor = Theme.TextMuted;
                 row.Cells[ColumnCheck].ReadOnly = true;
             }
             else if (item.Risk == CleanupRiskLevel.High)
             {
-                row.Cells[ColumnNote].Style.ForeColor = Color.FromArgb(255, 120, 120);
+                row.Cells[ColumnNote].Style.ForeColor = Theme.Danger;
             }
         }
 
@@ -168,9 +156,10 @@ public sealed class AccelerateDialog : Form
         {
             Dock = DockStyle.Fill,
             CheckOnClick = true,
-            BackColor = Color.FromArgb(26, 28, 31),
-            ForeColor = Color.Gainsboro,
-            BorderStyle = BorderStyle.FixedSingle
+            BackColor = Theme.GridBackground,
+            ForeColor = Theme.TextPrimary,
+            BorderStyle = BorderStyle.FixedSingle,
+            Font = Theme.BodyFont
         };
 
         foreach (var process in _plan.CandidateProcesses)
@@ -190,7 +179,8 @@ public sealed class AccelerateDialog : Form
         {
             Dock = DockStyle.Top,
             Height = 26,
-            ForeColor = Color.FromArgb(190, 195, 200),
+            ForeColor = Theme.TextSecondary,
+            Font = Theme.SmallFont,
             Text = "高内存占用进程（勾选将结束该进程，系统关键进程已排除）"
         };
         panelProcesses.Controls.Add(_listProcesses);
@@ -208,10 +198,15 @@ public sealed class AccelerateDialog : Form
             Text = "开始加速",
             Width = 130,
             Dock = DockStyle.Right,
-            BackColor = Color.FromArgb(0, 120, 212),
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat
+            BackColor = Theme.Accent,
+            ForeColor = Theme.TextOnAccent,
+            Font = Theme.ButtonFont,
+            FlatStyle = FlatStyle.Flat,
+            Cursor = Cursors.Hand
         };
+        _buttonStart.FlatAppearance.BorderSize = 1;
+        _buttonStart.FlatAppearance.BorderColor = Theme.Accent;
+        _buttonStart.FlatAppearance.MouseOverBackColor = Theme.AccentHover;
         _buttonStart.Click += OnStartClicked;
 
         _buttonCancel = new Button
@@ -219,11 +214,16 @@ public sealed class AccelerateDialog : Form
             Text = "取消",
             Width = 100,
             Dock = DockStyle.Right,
-            BackColor = Color.FromArgb(55, 58, 62),
-            ForeColor = Color.Gainsboro,
+            BackColor = Theme.SurfaceAlt,
+            ForeColor = Theme.TextPrimary,
+            Font = Theme.ButtonFont,
             FlatStyle = FlatStyle.Flat,
+            Cursor = Cursors.Hand,
             DialogResult = DialogResult.Cancel
         };
+        _buttonCancel.FlatAppearance.BorderSize = 1;
+        _buttonCancel.FlatAppearance.BorderColor = Theme.Border;
+        _buttonCancel.FlatAppearance.MouseOverBackColor = Theme.Hover;
 
         panelButtons.Controls.Add(_buttonStart);
         panelButtons.Controls.Add(new Panel { Dock = DockStyle.Right, Width = 10 });
@@ -281,7 +281,8 @@ public sealed class AccelerateDialog : Form
     private void UpdateStartButtonState()
     {
         var hasWork = CollectCleanupIds().Count > 0 || CollectProcessIds().Count > 0;
-        _buttonStart.Enabled = hasWork;
+        if (hasWork) Theme.StyleEnabledButton(_buttonStart, Theme.Accent);
+        else Theme.StyleDisabledButton(_buttonStart, Theme.Accent);
     }
 
     private void OnStartClicked(object? sender, EventArgs e)

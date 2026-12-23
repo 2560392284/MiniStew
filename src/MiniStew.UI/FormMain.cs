@@ -6,7 +6,7 @@ using System.Drawing;
 using System.Windows.Forms;
 
 /// <summary>
-/// 主窗口 —— 经典管家式布局：左侧导航（首页 / 加速 / 启动项 / 存储 / 工具箱 / 设置）+ 右侧内容面板。
+/// 主窗口 —— Codex 风格双栏布局：更暗的侧边栏 + 内容区，细分隔线与克制的选中态。
 /// 页面实例按需创建并复用，切换时只做显示切换，不重建控件。
 /// </summary>
 public class FormMain : Form
@@ -26,8 +26,8 @@ public class FormMain : Form
     public FormMain()
     {
         Text = "MiniStew — 轻量 PC 管家";
-        Size = new Size(1120, 720);
-        MinimumSize = new Size(900, 600);
+        Size = new Size(1180, 760);
+        MinimumSize = new Size(940, 620);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Theme.Background;
         ForeColor = Theme.TextPrimary;
@@ -68,31 +68,31 @@ public class FormMain : Form
         var nav = new Panel
         {
             Dock = DockStyle.Fill,
-            BackColor = Theme.Surface
+            BackColor = Theme.Sidebar,
+            Padding = new Padding(10, 0, 10, 0)
         };
 
         var brand = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 76,
-            BackColor = Theme.Surface,
-            Padding = new Padding(18, 16, 18, 10)
+            Height = 88,
+            BackColor = Theme.Sidebar,
+            Padding = new Padding(12, 22, 12, 12)
         };
 
-        var brandTitle = Theme.CreateLabel("MiniStew", Theme.TitleFont, Theme.TextPrimary, autoSize: false);
+        var brandTitle = Theme.CreateLabel("MiniStew", Theme.SectionFont, Theme.TextPrimary, autoSize: false);
         brandTitle.Dock = DockStyle.Top;
-        brandTitle.Height = 30;
+        brandTitle.Height = 26;
         brandTitle.TextAlign = ContentAlignment.MiddleLeft;
 
-        var brandSub = Theme.CreateLabel("轻量 PC 管家", Theme.SmallFont, Theme.TextSecondary, autoSize: false);
+        var brandSub = Theme.CreateLabel("轻量 PC 管家", Theme.SmallFont, Theme.TextMuted, autoSize: false);
         brandSub.Dock = DockStyle.Top;
-        brandSub.Height = 22;
+        brandSub.Height = 20;
         brandSub.TextAlign = ContentAlignment.MiddleLeft;
 
         brand.Controls.Add(brandSub);
+        brand.Controls.Add(Theme.CreateDivider());
         brand.Controls.Add(brandTitle);
-        nav.Controls.Add(brand);
-
         var titles = new[] { "首页", "加速", "启动项", "存储", "工具箱", "设置" };
 
         // Dock=Top 按倒序添加，保证视觉顺序与 titles 一致
@@ -101,35 +101,39 @@ public class FormMain : Form
             var index = i;
             var button = new Button
             {
-                Text = "    " + titles[i],
+                Text = "  " + titles[i],
                 Dock = DockStyle.Top,
-                Height = 46,
+                Height = 40,
                 FlatStyle = FlatStyle.Flat,
                 TextAlign = ContentAlignment.MiddleLeft,
                 Font = Theme.NavFont,
-                ForeColor = Theme.TextPrimary,
-                BackColor = Theme.Surface,
+                ForeColor = Theme.TextSecondary,
+                BackColor = Theme.Sidebar,
                 Cursor = Cursors.Hand,
                 TabStop = false
             };
-            button.FlatAppearance.BorderSize = 0;
-            button.FlatAppearance.MouseOverBackColor = Theme.SurfaceAlt;
+            button.Margin = new Padding(0, 0, 0, 2);
+            Theme.StyleNavButton(button, false);
             button.Click += (_, _) => ShowPage(index);
 
             nav.Controls.Add(button);
             _navButtons.Insert(0, button);
         }
 
+        // Dock=Top 按倒序添加，品牌区位于最上方
+        nav.Controls.Add(brand);
+
         var footer = new Label
         {
             Dock = DockStyle.Bottom,
-            Height = 34,
-            Text = "  v" + (typeof(FormMain).Assembly.GetName().Version?.ToString() ?? "1.0.0"),
+            Height = 40,
+            Text = "  v" + (typeof(FormMain).Assembly.GetName().Version?.ToString() ?? "1.0.0") + "  ·  Codex Style",
             TextAlign = ContentAlignment.MiddleLeft,
-            ForeColor = Theme.TextSecondary,
+            ForeColor = Theme.TextMuted,
             Font = Theme.SmallFont
         };
         nav.Controls.Add(footer);
+        nav.Controls.Add(Theme.CreateDivider());
 
         return nav;
     }
@@ -151,9 +155,7 @@ public class FormMain : Form
         for (var i = 0; i < _navButtons.Count; i++)
         {
             var selected = i == index;
-            _navButtons[i].BackColor = selected ? Color.FromArgb(0, 90, 158) : Theme.Surface;
-            _navButtons[i].ForeColor = selected ? Color.White : Theme.TextPrimary;
-            _navButtons[i].Font = selected ? Theme.NavSelectedFont : Theme.NavFont;
+            Theme.StyleNavButton(_navButtons[i], selected);
         }
 
         if (ReferenceEquals(_currentPage, page)) return;

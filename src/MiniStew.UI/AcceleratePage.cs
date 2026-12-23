@@ -40,24 +40,35 @@ public class AcceleratePage : UserControl
             Padding = new Padding(20, 16, 20, 16)
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48f));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58f));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 92f));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52f));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
-        var header = Theme.CreateLabel("一键加速", Theme.TitleFont, Theme.TextPrimary, autoSize: false);
-        header.Dock = DockStyle.Fill;
-        header.TextAlign = ContentAlignment.MiddleLeft;
+        var header = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Background };
+        var headerTitle = Theme.CreateLabel("一键加速", Theme.TitleFont, Theme.TextPrimary, autoSize: false);
+        headerTitle.Dock = DockStyle.Top;
+        headerTitle.Height = 34;
+        headerTitle.TextAlign = ContentAlignment.MiddleLeft;
+        var headerSub = Theme.CreateLabel("扫描、预览、确认后清理临时文件与缓存", Theme.SmallFont, Theme.TextSecondary, autoSize: false);
+        headerSub.Dock = DockStyle.Top;
+        headerSub.Height = 18;
+        headerSub.TextAlign = ContentAlignment.MiddleLeft;
+        header.Controls.Add(headerSub);
+        header.Controls.Add(headerTitle);
         root.Controls.Add(header, 0, 0);
 
-        var description = Theme.CreateLabel(
+        var description = Theme.CreateCard(padding: 16);
+        description.Margin = new Padding(0, 6, 0, 6);
+        var descriptionText = Theme.CreateLabel(
             "扫描内容：系统与用户临时文件、回收站、浏览器缓存等可安全清理项，以及 CPU / 内存占用偏高的非关键进程。\r\n" +
             "安全策略：先扫描只统计、不删除；执行前在本页弹窗逐项确认；系统关键进程与受保护目录一律跳过。",
             Theme.BodyFont,
             Theme.TextSecondary,
             autoSize: false);
-        description.Dock = DockStyle.Fill;
-        description.TextAlign = ContentAlignment.MiddleLeft;
+        descriptionText.Dock = DockStyle.Fill;
+        descriptionText.TextAlign = ContentAlignment.MiddleLeft;
+        description.Controls.Add(descriptionText);
         root.Controls.Add(description, 0, 1);
 
         var actionPanel = new FlowLayoutPanel
@@ -77,7 +88,10 @@ public class AcceleratePage : UserControl
         _buttonScan.FlatStyle = FlatStyle.Flat;
         _buttonScan.Cursor = Cursors.Hand;
         _buttonScan.UseVisualStyleBackColor = false;
-        _buttonScan.FlatAppearance.BorderSize = 0;
+        _buttonScan.FlatAppearance.BorderSize = 1;
+        _buttonScan.FlatAppearance.BorderColor = Theme.Accent;
+        _buttonScan.FlatAppearance.MouseOverBackColor = Theme.AccentHover;
+        _buttonScan.FlatAppearance.MouseDownBackColor = Theme.AccentPressed;
         _buttonScan.Click += OnAccelerateClicked;
 
         _lblStatus.Text = "尚未执行加速。";
@@ -91,14 +105,17 @@ public class AcceleratePage : UserControl
         actionPanel.Controls.Add(_lblStatus);
         root.Controls.Add(actionPanel, 0, 2);
 
+        var resultCard = Theme.CreateCard(padding: 0);
+        resultCard.Margin = new Padding(0, 8, 0, 0);
         _lblResult.Text = "上次执行结果会显示在这里。";
         _lblResult.Dock = DockStyle.Fill;
-        _lblResult.BackColor = Theme.GridBackground;
-        _lblResult.ForeColor = Theme.TextPrimary;
-        _lblResult.Padding = new Padding(14);
+        _lblResult.BackColor = Theme.Surface;
+        _lblResult.ForeColor = Theme.TextSecondary;
+        _lblResult.Padding = new Padding(16);
         _lblResult.TextAlign = ContentAlignment.TopLeft;
         _lblResult.Font = Theme.BodyFont;
-        root.Controls.Add(_lblResult, 0, 3);
+        resultCard.Controls.Add(_lblResult);
+        root.Controls.Add(resultCard, 0, 3);
 
         Controls.Add(root);
     }
@@ -107,7 +124,7 @@ public class AcceleratePage : UserControl
     {
         if (_busy) return;
         _busy = true;
-        _buttonScan.Enabled = false;
+        Theme.StyleDisabledButton(_buttonScan, Theme.Accent);
         var owner = FindForm();
 
         try
@@ -161,7 +178,7 @@ public class AcceleratePage : UserControl
         finally
         {
             _buttonScan.Text = "开始扫描并加速";
-            _buttonScan.Enabled = true;
+            Theme.StyleEnabledButton(_buttonScan, Theme.Accent);
             _busy = false;
         }
     }

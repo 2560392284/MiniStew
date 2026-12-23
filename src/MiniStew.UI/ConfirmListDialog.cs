@@ -63,6 +63,7 @@ public class ConfirmListDialog : Form
         };
 
         var cancel = Theme.CreateButton("取消", Theme.SurfaceAlt, 100, 34);
+        cancel.ForeColor = Theme.TextPrimary;
         cancel.DialogResult = DialogResult.Cancel;
 
         var confirm = Theme.CreateButton(confirmText, Theme.Accent, 130, 34);

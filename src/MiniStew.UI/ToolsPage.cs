@@ -118,13 +118,14 @@ public class ToolsPage : UserControl
             ColumnCount = 1,
             RowCount = 3,
             BackColor = Theme.Surface,
-            Padding = new Padding(14, 12, 14, 12),
-            Margin = new Padding(0, 0, 10, 10)
+            Padding = new Padding(16, 14, 16, 14),
+            Margin = new Padding(0, 0, 12, 12)
         };
         card.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         card.RowStyles.Add(new RowStyle(SizeType.Absolute, 26f));
         card.RowStyles.Add(new RowStyle(SizeType.Absolute, 34f));
         card.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+        Theme.ApplyCardBorder(card);
 
         var titleLabel = Theme.CreateLabel(title, Theme.SectionFont, Theme.TextPrimary, autoSize: false);
         titleLabel.Dock = DockStyle.Fill;
@@ -163,9 +164,7 @@ public class ToolsPage : UserControl
         modeRow.Controls.Add(Theme.CreateLabel("截图模式：", Theme.SmallFont, Theme.TextSecondary));
         _cmbCaptureMode.DropDownStyle = ComboBoxStyle.DropDownList;
         _cmbCaptureMode.Width = 120;
-        _cmbCaptureMode.FlatStyle = FlatStyle.Flat;
-        _cmbCaptureMode.BackColor = Theme.SurfaceAlt;
-        _cmbCaptureMode.ForeColor = Theme.TextPrimary;
+        Theme.StyleComboBox(_cmbCaptureMode);
         _cmbCaptureMode.Items.AddRange(new object[] { "全屏", "区域", "窗口" });
         _cmbCaptureMode.SelectedIndex = 0;
         _cmbCaptureMode.Margin = new Padding(0, 2, 0, 0);
@@ -176,6 +175,7 @@ public class ToolsPage : UserControl
         var btnSaveShot = Theme.CreateButton("截图并保存 PNG", Theme.Accent, 138, 32);
         btnSaveShot.Click += async (_, _) => await RunUiTaskAsync("截图", () => DoCapture(saveToFile: true));
         var btnCopyShot = Theme.CreateButton("复制到剪贴板", Theme.SurfaceAlt, 124, 32);
+        btnCopyShot.ForeColor = Theme.TextPrimary;
         btnCopyShot.Click += async (_, _) => await RunUiTaskAsync("截图", () => DoCapture(saveToFile: false));
         buttons.Controls.Add(btnSaveShot);
         buttons.Controls.Add(btnCopyShot);
@@ -228,16 +228,16 @@ public class ToolsPage : UserControl
         passRow.Controls.Add(Theme.CreateLabel("覆写次数：", Theme.SmallFont, Theme.TextSecondary));
         _cmbPasses.DropDownStyle = ComboBoxStyle.DropDownList;
         _cmbPasses.Width = 72;
-        _cmbPasses.FlatStyle = FlatStyle.Flat;
-        _cmbPasses.BackColor = Theme.SurfaceAlt;
-        _cmbPasses.ForeColor = Theme.TextPrimary;
+        Theme.StyleComboBox(_cmbPasses);
         _cmbPasses.Items.AddRange(new object[] { "1 次", "3 次", "7 次" });
         _cmbPasses.SelectedIndex = 1;   // 默认 3 次
         _cmbPasses.Margin = new Padding(0, 2, 12, 0);
         passRow.Controls.Add(_cmbPasses);
         var btnAdd = Theme.CreateButton("添加文件…", Theme.SurfaceAlt, 104, 28);
+        btnAdd.ForeColor = Theme.TextPrimary;
         btnAdd.Click += (_, _) => AddShredFiles();
         var btnClearList = Theme.CreateButton("移除所选", Theme.SurfaceAlt, 104, 28);
+        btnClearList.ForeColor = Theme.TextPrimary;
         btnClearList.Click += (_, _) => RemoveSelectedShredFiles();
         passRow.Controls.Add(btnAdd);
         passRow.Controls.Add(btnClearList);
@@ -253,7 +253,9 @@ public class ToolsPage : UserControl
         _btnShred.FlatStyle = FlatStyle.Flat;
         _btnShred.UseVisualStyleBackColor = false;
         _btnShred.Cursor = Cursors.Hand;
-        _btnShred.FlatAppearance.BorderSize = 0;
+        _btnShred.FlatAppearance.BorderSize = 1;
+        _btnShred.FlatAppearance.BorderColor = Theme.Danger;
+        _btnShred.FlatAppearance.MouseOverBackColor = Theme.DangerHover;
         _btnShred.Click += async (_, _) => await OnShredClickedAsync();
         actionRow.Controls.Add(_btnShred);
         layout.Controls.Add(actionRow, 0, 2);
@@ -357,7 +359,7 @@ public class ToolsPage : UserControl
         layout.Controls.Add(badge, 0, 0);
 
         var disabled = Theme.CreateButton("开始录屏", Theme.SurfaceAlt, 120, 32);
-        disabled.Enabled = false;
+        Theme.StyleDisabledButton(disabled, Theme.SurfaceAlt);
         disabled.Cursor = Cursors.Default;
         var buttonRow = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Theme.Surface, WrapContents = false };
         buttonRow.Controls.Add(disabled);
@@ -585,7 +587,7 @@ public class ToolsPage : UserControl
         _lblShredStatus.Text = _shredPaths.Count == 0
             ? "未选择文件"
             : $"已选择 {_shredPaths.Count} 个文件";
-        _btnShred.Enabled = _shredPaths.Count > 0;
+        SetShredButtonState(_shredPaths.Count > 0);
     }
 
     private async Task OnShredClickedAsync()
@@ -617,7 +619,7 @@ public class ToolsPage : UserControl
         }
 
         _busy = true;
-        _btnShred.Enabled = false;
+        SetShredButtonState(false);
         _lblShredStatus.Text = "正在覆写…";
 
         try
@@ -653,8 +655,14 @@ public class ToolsPage : UserControl
         finally
         {
             _busy = false;
-            _btnShred.Enabled = _shredPaths.Count > 0;
+            SetShredButtonState(_shredPaths.Count > 0);
         }
+    }
+
+    private void SetShredButtonState(bool enabled)
+    {
+        if (enabled) Theme.StyleEnabledButton(_btnShred, Theme.Danger);
+        else Theme.StyleDisabledButton(_btnShred, Theme.Danger);
     }
 
     #endregion
@@ -1090,7 +1098,7 @@ public class ToolsPage : UserControl
                 Close();
             };
 
-            _confirm.Enabled = false;
+            Theme.StyleDisabledButton(_confirm, Theme.Danger);
             _confirm.Click += (_, _) =>
             {
                 if (!string.Equals(_input.Text.Trim(), Keyword, StringComparison.Ordinal))
@@ -1115,7 +1123,9 @@ public class ToolsPage : UserControl
 
         private void UpdateConfirmState()
         {
-            _confirm.Enabled = string.Equals(_input.Text.Trim(), Keyword, StringComparison.Ordinal);
+            var ready = string.Equals(_input.Text.Trim(), Keyword, StringComparison.Ordinal);
+            if (ready) Theme.StyleEnabledButton(_confirm, Theme.Danger);
+            else Theme.StyleDisabledButton(_confirm, Theme.Danger);
         }
     }
 
