@@ -333,6 +333,12 @@ internal sealed class Program : ServiceBase, IDisposable
         var root = string.IsNullOrWhiteSpace(rootPath) ? "C:\\" : rootPath;
         Console.WriteLine("分析目录   : " + root);
 
+        if (!Directory.Exists(root))
+        {
+            Console.Error.WriteLine("目录不存在或不可访问：" + root);
+            return 1;
+        }
+
         var analyzer = new StorageAnalyzer();
         var lastTick = DateTime.UtcNow;
         var progress = new Progress<StorageScanProgress>(p =>

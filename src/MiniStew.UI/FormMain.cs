@@ -141,7 +141,7 @@ public class FormMain : Form
         {
             0 => (Control)_homePage,
             1 => _acceleratePage ??= new AcceleratePage(),
-            2 => _startupPage ??= new StartupPage(),
+            2 => EnsureStartupPage(),
             3 => _storagePage ??= new StoragePage(),
             4 => _toolsPage ??= new ToolsPage(),
             5 => _settingsPage ??= new SettingsPage(),
@@ -165,6 +165,17 @@ public class FormMain : Form
         _contentHost.Controls.Add(page);
         _contentHost.ResumeLayout(true);
         page.Visible = true;
+    }
+
+    private StartupPage EnsureStartupPage()
+    {
+        if (_startupPage is null)
+        {
+            _startupPage = new StartupPage();
+            _startupPage.RequestInitialLoad();
+        }
+
+        return _startupPage;
     }
 
     protected override void Dispose(bool disposing)

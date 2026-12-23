@@ -1,5 +1,7 @@
 namespace MiniStew.Tests;
 
+using System;
+using System.IO;
 using MiniStew.Core.Models;
 using MiniStew.Core.Services;
 using Xunit;
@@ -59,5 +61,16 @@ public sealed class CoreLogicTests
             Duration: TimeSpan.FromSeconds(1));
 
         Assert.Equal(370, report.ReleasedTotalBytes);
+    }
+
+    [Fact]
+    public void StorageAnalyzer_Analyze_RejectsMissingDirectoryWithClearMessage()
+    {
+        var missing = Path.Combine(Path.GetTempPath(), "ministew-missing-" + Guid.NewGuid().ToString("N"));
+        Assert.False(Directory.Exists(missing));
+
+        var ex = Assert.Throws<DirectoryNotFoundException>(() => new StorageAnalyzer().Analyze(missing));
+        Assert.Contains("目录不存在", ex.Message);
+        Assert.Contains(missing, ex.Message);
     }
 }

@@ -25,6 +25,7 @@ public class StartupPage : UserControl
 
     private StartupEnumerationResult? _result;
     private bool _busy;
+    private bool _initialLoadRequested;
 
     public StartupPage()
     {
@@ -157,10 +158,18 @@ public class StartupPage : UserControl
     protected override void OnVisibleChanged(EventArgs e)
     {
         base.OnVisibleChanged(e);
-        if (Visible && _result is null && !_busy)
+        if (Visible && !_initialLoadRequested)
         {
-            _ = LoadAsync();
+            RequestInitialLoad();
         }
+    }
+
+    /// <summary>确保页面首次显示时立即加载，不依赖 Visible 变更通知的触发时机</summary>
+    public void RequestInitialLoad()
+    {
+        if (_initialLoadRequested) return;
+        _initialLoadRequested = true;
+        _ = LoadAsync();
     }
 
     private async Task LoadAsync()
