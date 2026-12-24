@@ -111,17 +111,14 @@ public sealed class BrowserGuard
     public string BackupRootDirectory { get; }
 
     public BrowserGuard()
-        : this(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "MiniStew",
-            "backup"))
+        : this(AppDataPaths.Backups)
     {
     }
 
     public BrowserGuard(string backupRootDirectory)
     {
         BackupRootDirectory = string.IsNullOrWhiteSpace(backupRootDirectory)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MiniStew", "backup")
+            ? AppDataPaths.Backups
             : backupRootDirectory;
     }
 

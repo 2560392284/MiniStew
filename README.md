@@ -35,14 +35,14 @@ AIGC:
 | **启动项** | 2 | 采集 5 类启动项来源，可逐项/批量禁用与恢复 | 进入页面后**后台线程自动枚举**（只读）；不做任何自动禁用；表格「选择」列默认全不勾选 |
 | **存储** | 3 | 目录大小占比、大文件 Top 100、SHA-256 重复文件检测、回收站清理 | 默认分析盘符 **C:**；进入页面不自动扫描，需手动点「开始分析」；重复文件与删除操作均需手动勾选 + 二次确认 |
 | **工具箱** | 4 | 截图、文件粉碎、剪贴板历史、录屏（规划中） | 截图默认保存至 **`图片\MiniStew截图`**（PNG）；文件粉碎默认 **1 次覆写**，需红色高危确认并手动输入「粉碎」；剪贴板历史监听**默认关闭**；录屏按钮**禁用不可点**，标注「规划中（即将推出）」 |
-| **设置** | 5 | 日志目录 / 启动项备份目录跳转、安全策略说明、关于信息、打开回收站与数据目录 | 纯只读 + 快捷跳转，**不包含任何系统开关**（不修改系统设置，无「开机自启/托盘」等静默项） |
+| **设置** | 5 | 高对比度主题、开机自启开关、日志与备份目录跳转、安全策略说明、关于信息、打开回收站与数据目录 | 主题与开机自启由用户显式切换并持久化到数据目录 `settings.json`；其余为只读说明与快捷跳转 |
 
 ### 1.2 两个独立防护/修复能力
 
 | 能力 | 说明 | 默认状态 |
 | --- | --- | --- |
-| **弹窗拦截** | 按规则匹配窗口（标题/类名/进程），观察模式只记录日志；拦截模式仅发送 `WM_CLOSE` 关闭弹窗，**绝不结束进程**；白名单优先放行 | **默认关闭**（`Enabled=false`），模式默认 **`Observe`（观察）**；规则文件 `%LocalAppData%\MiniStew\popup-rules.json`，首次运行自动创建默认规则 |
-| **浏览器保护（BrowserGuard）** | 检测 Chrome / Edge / Firefox / 360 浏览器 / QQ 浏览器；一键修复被篡改的快捷方式（还原 Target 为浏览器主程序并清空 Arguments）、备份注册表相关项、检查常见配置项问题 | **不自动执行**，全部为手动触发；修复前**强制备份**：快捷方式备份至 `%LocalAppData%\MiniStew\backup\shortcuts`，注册表备份以 JSON 追加写入 `%LocalAppData%\MiniStew\backup\registry`；配置类问题**只提示不代改**（避免运行中被浏览器覆盖） |
+| **弹窗拦截** | 按规则匹配窗口（标题/类名/进程），观察模式只记录日志；拦截模式仅发送 `WM_CLOSE` 关闭弹窗，**绝不结束进程**；白名单优先放行 | **默认关闭**（`Enabled=false`），模式默认 **`Observe`（观察）**；规则文件 `D:\MiniStew\Data\popup-rules.json`（D 盘不可用时回退 `%LOCALAPPDATA%\MiniStew`），首次运行自动创建默认规则 |
+| **浏览器保护（BrowserGuard）** | 检测 Chrome / Edge / Firefox / 360 浏览器 / QQ 浏览器；一键修复被篡改的快捷方式（还原 Target 为浏览器主程序并清空 Arguments）、备份注册表相关项、检查常见配置项问题 | **不自动执行**，全部为手动触发；修复前**强制备份**：快捷方式备份至 `D:\MiniStew\Data\backup\shortcuts`，注册表备份以 JSON 追加写入 `D:\MiniStew\Data\backup\registry`；配置类问题**只提示不代改**（避免运行中被浏览器覆盖） |
 
 ### 1.3 能力明细
 
@@ -58,7 +58,7 @@ AIGC:
 | 存储分析 | 目录大小占比、大文件 Top 100、SHA-256 重复文件检测（仅 < 500MB 文件参与哈希），后台可取消 |
 | 回收站清理 | 文件清理一律走回收站（`SHFileOperation` + `FOF_ALLOWUNDO`），可从回收站还原 |
 | 工具箱 | 截图（全屏 / 区域 / 窗口，PNG 或剪贴板）、文件粉碎（多次随机覆写后删除）、剪贴板历史（最近 50 条文本）、录屏（规划中） |
-| 日志 | 轻量文件日志，默认 `%LOCALAPPDATA%\MiniStew\Logs\MiniStew-YYYYMMDD.log` |
+| 日志 | 轻量文件日志，默认 `D:\MiniStew\Data\Logs\MiniStew-YYYYMMDD.log`（D 盘不可用时回退 `%LOCALAPPDATA%\MiniStew\Logs`） |
 | 可扩展 | 清理策略与采集器均为抽象基类（`CleanupStrategyBase` / `CollectorBase`），可直接继承扩展 |
 | 开源许可 | MIT，允许自由商用与二次开发 |
 
@@ -92,7 +92,7 @@ AIGC:
        ▼                                ▼
 ┌──────────────────────┐      ┌──────────────────────┐
 │ MiniStew.Service     │      │ 数据目录              │
-│ · SCM 注册/延迟自启   │      │ %LOCALAPPDATA%\      │
+│ · SCM 注册/延迟自启   │      │ D:\MiniStew\Data\    │
 │ · 单例 + 心跳健康检查 │      │   MiniStew\          │
 │ · --status/--scan/   │      │   Logs / Disabled-   │
 │   --accelerate/      │      │   Startup / backup / │
@@ -171,7 +171,28 @@ Release 配置已写入两个 `.csproj`，无需额外传参：
 
 **为什么保留 ReadyToRun**：多出的约 6 MB 换来框架代码免 JIT，UI 冷启动更快，符合「轻量 + 秒开」的定位。
 
-### 3.5 发布产物可运行性验证（本机实测）
+### 3.5 安装包（Inno Setup，默认装到 D 盘）
+
+仓库内置 [installer/MiniStew.iss](installer/MiniStew.iss) 与简体中文语言包 [installer/ChineseSimplified.isl](installer/ChineseSimplified.isl)：
+
+```powershell
+# 先按 3.3 发布两个单文件 exe，然后编译安装包（需 Inno Setup 6）
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" "installer\MiniStew.iss"
+# 产物：artifacts\MiniStew-1.0.0-Setup.exe（约 91.87 MB）
+```
+
+| 项目 | 默认位置 |
+| --- | --- |
+| 安装目录 | **`D:\MiniStew`**（安装向导中可改为任意盘符） |
+| 程序文件 | `D:\MiniStew\MiniStew.UI.exe`、`D:\MiniStew\MiniStew.Service.exe` |
+| 数据目录 | **`D:\MiniStew\Data`**（日志、设置、启动项备份、浏览器修复备份、弹窗规则） |
+| 注册表标记 | `HKCU\Software\MiniStew\DataRoot = D:\MiniStew\Data` |
+| 快捷方式 | 开始菜单 `MiniStew` + 可选桌面快捷方式 |
+| 卸载 | 开始菜单「卸载 MiniStew」；**卸载只删程序与 DataRoot 值，完整保留 `Data` 中的用户数据** |
+
+数据目录解析优先级：环境变量 `MINISTEW_DATA_ROOT` > 注册表 `DataRoot` > `D:\MiniStew\Data` > `%LOCALAPPDATA%\MiniStew`。若 D 盘不存在或不可写，程序自动回退到 `%LOCALAPPDATA%\MiniStew`，不会因磁盘缺失而启动失败。绿色单文件直接双击运行时，也会默认使用 `D:\MiniStew\Data`。
+
+### 3.6 发布产物可运行性验证（本机实测）
 
 | 验证项 | 方法 | 结果 |
 | --- | --- | --- |
@@ -179,7 +200,7 @@ Release 配置已写入两个 `.csproj`，无需额外传参：
 | UI 双击可运行 | `Start-Process` 启动 `MiniStew.UI.exe`，等待 6 秒检查进程 | ✅ 进程存活，标题 `MiniStew — 轻量 PC 管家`，`Responding=True`，工作集约 163.4 MB；测试后已主动关闭 |
 | 运行时依赖 | 上述两项均在 `DOTNET_ROOT` 为空的环境下执行 | ✅ 无需目标机安装 .NET 运行时，也不需要 `DOTNET_ROOT` |
 
-### 3.6 运行与命令行验证入口
+### 3.7 运行与命令行验证入口
 
 ```powershell
 # 前台模式启动守护进程（调试用）
@@ -208,13 +229,13 @@ Start-Process ".\src\MiniStew.UI\bin\Release\net8.0-windows\win-x64\publish\Mini
 
 > `--startup-toggle` 的启动项 Id 格式为 `<位置键>|<值名或文件名>`，可从 `--startup` 输出直接复制。
 
-### 3.7 启动项禁用后的存储位置（完全可逆，绝不删除）
+### 3.8 启动项禁用后的存储位置（完全可逆，绝不删除）
 
 | 启动项来源 | 禁用的实际动作 | 备份位置 | 恢复动作 |
 | --- | --- | --- | --- |
 | HKCU / HKLM Run、RunOnce、WOW6432Node | 读原值（含类型），写入备份键后从原键删除该值 | `HKCU\Software\MiniStew\DisabledStartup\<位置键>`，用 `<值名>#kind` 记录原值类型 | 按记录类型写回原键，并清理备份值与空备份键 |
-| 用户 / 公共启动文件夹 | 文件整体移动到备份目录 | `%LOCALAPPDATA%\MiniStew\DisabledStartup\user` 与 `...\common`，附 `.ministew.txt` 记录原路径 | 文件移回原启动文件夹 |
-| 计划任务（用户级） | `schtasks /Change /TN <名> /DISABLE` | 任务留在系统中仅状态变更；记录写入 `%LOCALAPPDATA%\MiniStew\DisabledStartup\disabled-tasks.txt` | `schtasks /Change /TN <名> /ENABLE` |
+| 用户 / 公共启动文件夹 | 文件整体移动到备份目录 | `D:\MiniStew\Data\DisabledStartup\user` 与 `...\common`，附 `.ministew.txt` 记录原路径 | 文件移回原启动文件夹 |
+| 计划任务（用户级） | `schtasks /Change /TN <名> /DISABLE` | 任务留在系统中仅状态变更；记录写入 `D:\MiniStew\Data\DisabledStartup\disabled-tasks.txt` | `schtasks /Change /TN <名> /ENABLE` |
 
 > 所有备份动作都是「先写备份、再改原位置」，任一步失败只记日志并计入失败明细，不影响其它条目。
 
@@ -230,7 +251,7 @@ Start-Process ".\src\MiniStew.UI\bin\Release\net8.0-windows\win-x64\publish\Mini
 | Runner | `windows-latest` |
 | SDK | `actions/setup-dotnet@v4`，`dotnet-version: 8.0.x` |
 | 步骤 | `dotnet restore`（带 `-r win-x64`）→ `dotnet build -c Release`（`-warnaserror`）→ 分别 `dotnet publish` UI 与 Service → 打印两个 exe 体积 → `actions/upload-artifact@v4` 上传 |
-| 产物 | `MiniStew.UI-win-x64`、`MiniStew.Service-win-x64`（各含单个 exe，保留 7 天） |
+| 产物 | `MiniStew.UI-win-x64`、`MiniStew.Service-win-x64`、`MiniStew-Setup-win-x64`（安装包默认 `D:\MiniStew`，各保留 7 天） |
 
 ---
 
@@ -240,7 +261,7 @@ Start-Process ".\src\MiniStew.UI\bin\Release\net8.0-windows\win-x64\publish\Mini
 
 1. **不做病毒查杀**：没有病毒库、没有实时防护、没有行为拦截引擎，不替代任何杀毒软件。
 2. **不做内核驱动防护**：纯用户态程序，不加载驱动、不挂钩内核回调、不做自保护，不防勒索/不防提权。
-3. **不修改系统设置**：不关服务、不改策略、不动注册表里的系统关键项；设置页只有路径跳转与说明，没有任何系统开关。
+3. **不修改系统设置**：不关服务、不改策略、不动注册表里的系统关键项；设置页仅提供高对比度主题与自身开机自启两个显式开关，不静默更改任何系统项。
 4. **不联网**：全部功能本地执行，不上传任何数据，无遥测。
 
 **MiniStew 的安全承诺：**
@@ -253,7 +274,7 @@ Start-Process ".\src\MiniStew.UI\bin\Release\net8.0-windows\win-x64\publish\Mini
 | 扫描与执行分离 | 扫描阶段只统计，不产生任何副作用；扫描结果由用户逐项勾选后才执行 |
 | 受保护进程白名单 | System / csrss / lsass / explorer 等关键进程禁止结束 |
 | 弹窗拦截不杀进程 | 拦截模式仅 `PostMessage(WM_CLOSE)`；观察模式只记录；默认关闭 |
-| 浏览器修复先备份 | 快捷方式与注册表项修复前强制备份到 `%LOCALAPPDATA%\MiniStew\backup` |
+| 浏览器修复先备份 | 快捷方式与注册表项修复前强制备份到 `D:\MiniStew\Data\backup` |
 | 唯一不可恢复项有强提示 | 文件粉碎（1/3/7 次随机覆写后删除）为不可恢复操作，UI 使用红色高危确认并要求手动输入「粉碎」 |
 | 无隐藏行为 | 无后台定时清理、无静默改配置、无开机自启写入（服务注册需用户显式执行 `--install`） |
 
@@ -303,9 +324,9 @@ Start-Process ".\src\MiniStew.UI\bin\Release\net8.0-windows\win-x64\publish\Mini
 2. 遵循现有约定：命名空间 `MiniStew.<Project>.<Layer>`；类型后缀如 `CollectorBase`、`CleanupStrategy`、`*Manager`、`*Tool`；Win32 声明只允许出现在 `src\MiniStew.Core\Interop\`。
 3. 保持 AOT 友好：不使用反射、不使用 `dynamic`；JSON 序列化必须经 `MiniStewJsonContext` 源生成，不新开 `JsonSerializer` 反射路径。
 4. 新增破坏性操作必须同时具备：预览列表、二次确认、可逆或回收站兜底，并在 PR 描述中说明风险与权限要求。
-5. 提交前确保 `dotnet build MiniStew.sln -c Release` 为 **0 警告 0 错误**（当前仓库尚无测试项目，引入 xUnit 后可追加 `dotnet test`）。
+5. 提交前确保 `dotnet build MiniStew.sln -c Release` 为 **0 警告 0 错误**，且 `dotnet test MiniStew.sln -c Release` 全部通过。
 6. 涉及启动项、注册表、计划任务的改动，请在 PR 中附上禁用前后的实测输出，便于复核可逆性。
-7. Issue 请按「Bug Report」/「Feature Request」模板填写；报告问题请附系统版本、MiniStew 版本与 `%LOCALAPPDATA%\MiniStew\Logs` 中的相关日志片段。
+7. Issue 请按「Bug Report」/「Feature Request」模板填写；报告问题请附系统版本、MiniStew 版本与 `D:\MiniStew\Data\Logs` 中的相关日志片段。
 
 ---
 

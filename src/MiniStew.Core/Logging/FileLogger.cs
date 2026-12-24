@@ -1,8 +1,10 @@
 namespace MiniStew.Core.Logging;
 
+using MiniStew.Core.Services;
+
 /// <summary>
 /// 轻量文件日志 —— Core / UI 共用。
-/// 输出位置：%LOCALAPPDATA%\MiniStew\Logs\MiniStew-yyyyMMdd.log
+/// 输出位置：&lt;AppDataPaths.Root&gt;\Logs\MiniStew-yyyyMMdd.log（默认 D:\MiniStew\Data\Logs）
 /// 所有写入均为 best-effort，日志失败绝不影响业务流程。
 /// </summary>
 public static class FileLogger
@@ -12,10 +14,7 @@ public static class FileLogger
     private static DateTime _openedDate = DateTime.MinValue;
 
     /// <summary>日志目录</summary>
-    public static string LogDirectory { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "MiniStew",
-        "Logs");
+    public static string LogDirectory => Path.Combine(AppDataPaths.Root, "Logs");
 
     /// <summary>当前日志文件路径</summary>
     public static string CurrentLogFile => Path.Combine(LogDirectory, $"MiniStew-{DateTime.Now:yyyyMMdd}.log");

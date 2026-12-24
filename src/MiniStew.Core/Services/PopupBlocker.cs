@@ -50,10 +50,7 @@ public sealed class PopupBlocker : IDisposable
     private volatile bool _running;
 
     public PopupBlocker()
-        : this(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "MiniStew",
-            RulesFileName))
+        : this(AppDataPaths.PopupRulesFile)
     {
     }
 

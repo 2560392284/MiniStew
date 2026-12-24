@@ -163,7 +163,7 @@ public class SettingsPage : UserControl
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 30f));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36f));
 
-        layout.Controls.Add(Theme.CreateLabel("日志目录", Theme.SectionFont, Theme.TextPrimary), 0, 0);
+        layout.Controls.Add(Theme.CreateLabel("数据目录（默认 D:\\MiniStew\\Data，日志、设置与备份均存放于此）", Theme.SectionFont, Theme.TextPrimary), 0, 0);
 
         var logRow = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Theme.Surface, WrapContents = false };
         var logPath = Theme.CreateLabel(SafePath(() => FileLogger.LogDirectory), Theme.SmallFont, Theme.TextSecondary, autoSize: false);
@@ -262,7 +262,7 @@ public class SettingsPage : UserControl
         openRecycle.Click += (_, _) => OpenPath("shell:RecycleBinFolder");
         var openData = Theme.CreateButton("打开 MiniStew 数据目录", Theme.SurfaceAlt, 170, 32);
         openData.ForeColor = Theme.TextPrimary;
-        openData.Click += (_, _) => OpenPath(SafePath(() => new StartupManager().BackupRootDirectory));
+        openData.Click += (_, _) => OpenPath(SafePath(() => AppDataPaths.Root));
         row.Controls.Add(openRecycle);
         row.Controls.Add(openData);
 

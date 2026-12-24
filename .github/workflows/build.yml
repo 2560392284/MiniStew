@@ -73,3 +73,62 @@ jobs:
           path: src/MiniStew.Service/bin/Release/net8.0-windows/win-x64/publish/MiniStew.Service.exe
           if-no-files-found: error
           retention-days: 7
+
+  installer:
+    name: Build Installer (D:\MiniStew default)
+    runs-on: windows-latest
+    needs: build
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download UI artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: MiniStew.UI-win-x64
+          path: src/MiniStew.UI/bin/Release/net8.0-windows/win-x64/publish
+
+      - name: Download Service artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: MiniStew.Service-win-x64
+          path: src/MiniStew.Service/bin/Release/net8.0-windows/win-x64/publish
+
+      - name: Install Inno Setup 6
+        shell: pwsh
+        run: |
+          $candidates = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+          )
+          foreach ($c in $candidates) {
+            if (Test-Path $c) {
+              "{0}" -f $c | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+              exit 0
+            }
+          }
+          winget install --id JRSoftware.InnoSetup -e -s winget --silent --accept-package-agreements --accept-source-agreements
+          foreach ($c in $candidates) {
+            if (Test-Path $c) {
+              "{0}" -f $c | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+              exit 0
+            }
+          }
+          throw "ISCC.exe not found after installing Inno Setup"
+
+      - name: Compile installer
+        shell: pwsh
+        run: |
+          $iscc = (Get-Command ISCC.exe -ErrorAction Stop).Source
+          & $iscc "installer\MiniStew.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compile failed" }
+
+      - name: Upload Setup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiniStew-Setup-win-x64
+          path: artifacts/MiniStew-1.0.0-Setup.exe
+          if-no-files-found: error
+          retention-days: 7

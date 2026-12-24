@@ -61,6 +61,7 @@ secrets.json
 # MiniStew specific artifacts
 MiniStew.Service.InstallState.txt
 ServiceInstaller.log
+artifacts/
 
 # Backup copies of hand-edited files
 *.bak

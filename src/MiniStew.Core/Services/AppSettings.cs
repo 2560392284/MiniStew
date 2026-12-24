@@ -6,15 +6,12 @@ using System.Text.Json;
 using MiniStew.Core.Logging;
 
 /// <summary>
-/// MiniStew 应用设置（持久化到 %LocalAppData%\MiniStew\settings.json）。
+/// MiniStew 应用设置（持久化到 &lt;AppDataPaths.Root&gt;\settings.json，默认 D:\MiniStew\Data）。
 /// 使用源生成序列化上下文，NativeAOT 兼容。
 /// </summary>
 public sealed class AppSettings
 {
-    private static readonly string SettingsPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "MiniStew",
-        "settings.json");
+    private static string SettingsPath => AppDataPaths.SettingsFile;
 
     private static AppSettings? _instance;
     private static readonly object Sync = new();

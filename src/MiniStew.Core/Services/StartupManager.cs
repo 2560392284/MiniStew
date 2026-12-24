@@ -47,10 +47,7 @@ public sealed class StartupManager
 
     public StartupManager()
     {
-        _backupRootDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "MiniStew",
-            "DisabledStartup");
+        _backupRootDirectory = AppDataPaths.DisabledStartup;
         _taskManifestPath = Path.Combine(_backupRootDirectory, "disabled-tasks.txt");
     }
 
