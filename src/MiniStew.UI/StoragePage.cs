@@ -2,6 +2,7 @@ namespace MiniStew.UI;
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Threading;
@@ -32,11 +33,14 @@ public class StoragePage : UserControl
     private readonly Label _lblSelection = new();
     private readonly Button _btnDelete = new();
     private readonly Label _lblSummary = new();
+    private readonly Label _lblSortHint = new();
 
     private CancellationTokenSource? _cts;
     private StorageAnalysisResult? _result;
     private string? _selectedPath;
     private bool _busy;
+    private int _sortColumnIndex = -1;
+    private bool _sortAscending;
 
     public StoragePage()
     {
@@ -193,9 +197,19 @@ public class StoragePage : UserControl
         _gridLarge.Columns.Add(CheckColumn("选择", 50));
         _gridLarge.Columns.Add(TextColumn("文件名", 200, true));
         _gridLarge.Columns.Add(TextColumn("完整路径", 320, true));
-        _gridLarge.Columns.Add(TextColumn("大小", 90, true));
-        _gridLarge.Columns.Add(TextColumn("修改时间", 130, true));
+        _gridLarge.Columns.Add(SortableTextColumn("大小", 90, 3));
+        _gridLarge.Columns.Add(SortableTextColumn("修改时间", 130, 4));
+        _gridLarge.CellDoubleClick += OnLargeCellDoubleClick;
+
+        _lblSortHint.Text = "提示：点击「大小」或「修改时间」表头可排序；双击任意行在资源管理器中定位该文件。";
+        _lblSortHint.Dock = DockStyle.Bottom;
+        _lblSortHint.Height = 24;
+        _lblSortHint.TextAlign = ContentAlignment.MiddleLeft;
+        _lblSortHint.ForeColor = Theme.TextSecondary;
+        _lblSortHint.Font = Theme.SmallFont;
+
         tabLarge.Controls.Add(_gridLarge);
+        tabLarge.Controls.Add(_lblSortHint);
 
         StyleGrid(_gridDup);
         _gridDup.ReadOnly = false;
@@ -222,6 +236,8 @@ public class StoragePage : UserControl
                 if (e.RowIndex >= 0 && e.ColumnIndex == 0) UpdateSelectionSummary();
             };
         }
+
+        _gridLarge.ColumnHeaderMouseClick += OnLargeColumnHeaderClick;
 
         _tabs.AddPage("目录大小占比", tabDirs);
         _tabs.AddPage("大文件 Top 100", tabLarge);
@@ -293,6 +309,15 @@ public class StoragePage : UserControl
                 Alignment = DataGridViewContentAlignment.MiddleLeft
             }
         };
+
+    /// <summary>可排序文本列：按单元格 Tag 中存储的原始值比较，避免格式化字符串导致排序错乱</summary>
+    private static DataGridViewTextBoxColumn SortableTextColumn(string header, int width, int valueColumnIndex)
+    {
+        var column = TextColumn(header, width, readOnly: true);
+        column.SortMode = DataGridViewColumnSortMode.Programmatic;
+        column.Tag = valueColumnIndex;
+        return column;
+    }
 
     private static DataGridViewCheckBoxColumn CheckColumn(string header, int width)
         => new()
@@ -477,6 +502,8 @@ public class StoragePage : UserControl
             var index = _gridLarge.Rows.Add(false, Path.GetFileName(file.FullPath), file.FullPath,
                 StorageAnalyzer.FormatSize(file.SizeBytes), file.LastWriteUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"));
             _gridLarge.Rows[index].Tag = new FileRow(file.FullPath, file.SizeBytes);
+            _gridLarge.Rows[index].Cells[3].Tag = file.SizeBytes;
+            _gridLarge.Rows[index].Cells[4].Tag = file.LastWriteUtc;
         }
 
         var groupIndex = 1;
@@ -495,6 +522,13 @@ public class StoragePage : UserControl
         _lblSummary.Text = $"目录 {result.Directories.Count} 个 · 重复组 {result.DuplicateGroups.Count} 个 · " +
                            $"重复可释放 {StorageAnalyzer.FormatSize(result.DuplicateReclaimableBytes)}";
 
+        // 重新分析后沿用用户上次的排序方式
+        if (_sortColumnIndex is 3 or 4)
+        {
+            SortLargeGrid(_sortColumnIndex, _sortAscending);
+            return;
+        }
+
         UpdateSelectionSummary();
     }
 
@@ -504,6 +538,108 @@ public class StoragePage : UserControl
         if (filled <= 0) filled = percent > 0d ? 1 : 0;
         return new string('█', filled);
     }
+
+    #endregion
+
+    #region 大文件排序与定位
+
+    private void OnLargeColumnHeaderClick(object? sender, DataGridViewCellMouseEventArgs e)
+    {
+        if (e.ColumnIndex != 3 && e.ColumnIndex != 4) return;
+        if (_gridLarge.Rows.Count == 0) return;
+
+        var ascending = _sortColumnIndex != e.ColumnIndex || !_sortAscending;
+        SortLargeGrid(e.ColumnIndex, ascending);
+    }
+
+    /// <summary>
+    /// 按「大小」或「修改时间」重排大文件列表。
+    /// 行与单元格的 Tag 一并迁移，勾选状态保持不变。
+    /// </summary>
+    private void SortLargeGrid(int columnIndex, bool ascending)
+    {
+        var entries = new List<LargeRowEntry>(_gridLarge.Rows.Count);
+        foreach (DataGridViewRow row in _gridLarge.Rows)
+        {
+            if (row.Tag is not FileRow file) continue;
+            entries.Add(new LargeRowEntry(
+                row.Cells[0].Value is bool value && value,
+                Convert.ToString(row.Cells[1].Value) ?? string.Empty,
+                Convert.ToString(row.Cells[2].Value) ?? string.Empty,
+                Convert.ToString(row.Cells[3].Value) ?? string.Empty,
+                Convert.ToString(row.Cells[4].Value) ?? string.Empty,
+                row.Cells[3].Tag is long size ? size : 0L,
+                row.Cells[4].Tag is DateTime modified ? modified : DateTime.MinValue,
+                file));
+        }
+
+        entries.Sort((left, right) =>
+        {
+            var result = columnIndex == 3
+                ? left.SizeBytes.CompareTo(right.SizeBytes)
+                : left.LastWriteUtc.CompareTo(right.LastWriteUtc);
+            return ascending ? result : -result;
+        });
+
+        _gridLarge.Rows.Clear();
+        foreach (var entry in entries)
+        {
+            var index = _gridLarge.Rows.Add(
+                entry.Checked, entry.Name, entry.FullPath, entry.SizeText, entry.TimeText);
+            _gridLarge.Rows[index].Tag = entry.File;
+            _gridLarge.Rows[index].Cells[3].Tag = entry.SizeBytes;
+            _gridLarge.Rows[index].Cells[4].Tag = entry.LastWriteUtc;
+        }
+
+        _sortColumnIndex = columnIndex;
+        _sortAscending = ascending;
+
+        for (var i = 0; i < _gridLarge.Columns.Count; i++)
+        {
+            _gridLarge.Columns[i].HeaderCell.SortGlyphDirection = i == columnIndex
+                ? (ascending ? SortOrder.Ascending : SortOrder.Descending)
+                : SortOrder.None;
+        }
+
+        UpdateSelectionSummary();
+    }
+
+    private void OnLargeCellDoubleClick(object? sender, DataGridViewCellEventArgs e)
+    {
+        if (e.RowIndex < 0) return;
+        if (_gridLarge.Rows[e.RowIndex].Tag is not FileRow file) return;
+        RevealInExplorer(file.Path);
+    }
+
+    /// <summary>在资源管理器中选中并定位指定文件</summary>
+    private void RevealInExplorer(string path)
+    {
+        try
+        {
+            if (!File.Exists(path))
+            {
+                _lblProgress.Text = "文件已不存在：" + path;
+                return;
+            }
+
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            FileLogger.Error("在资源管理器中定位文件失败", ex);
+            _lblProgress.Text = "定位失败：" + ex.Message;
+        }
+    }
+
+    private sealed record LargeRowEntry(
+        bool Checked,
+        string Name,
+        string FullPath,
+        string SizeText,
+        string TimeText,
+        long SizeBytes,
+        DateTime LastWriteUtc,
+        FileRow File);
 
     #endregion
 

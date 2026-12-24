@@ -12,49 +12,52 @@ using System.Windows.Forms;
 /// </summary>
 internal static class Theme
 {
+    /// <summary>高对比度主题开关（由设置页切换，影响文本与边框亮度）</summary>
+    public static bool HighContrast { get; set; }
+
     #region Codex 语义色板
 
     /// <summary>侧边栏底色（实测 #0f0f0f，低于内容区一个层级）</summary>
-    public static readonly Color Sidebar = Color.FromArgb(15, 15, 15);
+    public static Color Sidebar => HighContrast ? Color.FromArgb(10, 10, 10) : Color.FromArgb(15, 15, 15);
     /// <summary>侧边栏选中行（实测 #1f1f1f）</summary>
-    public static readonly Color SidebarSelected = Color.FromArgb(31, 31, 31);
+    public static Color SidebarSelected => HighContrast ? Color.FromArgb(46, 46, 46) : Color.FromArgb(31, 31, 31);
     /// <summary>侧边栏悬停行（实测 #171717）</summary>
-    public static readonly Color SidebarHover = Color.FromArgb(23, 23, 23);
+    public static Color SidebarHover => HighContrast ? Color.FromArgb(32, 32, 32) : Color.FromArgb(23, 23, 23);
     /// <summary>内容区底色（实测 #111111）</summary>
-    public static readonly Color Background = Color.FromArgb(17, 17, 17);
+    public static Color Background => HighContrast ? Color.FromArgb(8, 8, 8) : Color.FromArgb(17, 17, 17);
     /// <summary>卡片 / 浮层表面（实测 #181818）</summary>
-    public static readonly Color Surface = Color.FromArgb(24, 24, 24);
+    public static Color Surface => HighContrast ? Color.FromArgb(18, 18, 18) : Color.FromArgb(24, 24, 24);
     /// <summary>控件次级表面（实测 #212121）</summary>
-    public static readonly Color SurfaceAlt = Color.FromArgb(33, 33, 33);
+    public static Color SurfaceAlt => HighContrast ? Color.FromArgb(28, 28, 28) : Color.FromArgb(33, 33, 33);
     /// <summary>悬停 / 按下态表面（实测 #282828）</summary>
-    public static readonly Color Hover = Color.FromArgb(40, 40, 40);
+    public static Color Hover => HighContrast ? Color.FromArgb(42, 42, 42) : Color.FromArgb(40, 40, 40);
     /// <summary>细分隔线（实测 #303030）</summary>
-    public static readonly Color Border = Color.FromArgb(48, 48, 48);
+    public static Color Border => HighContrast ? Color.FromArgb(68, 68, 68) : Color.FromArgb(48, 48, 48);
     /// <summary>更轻的边框（实测 #232323）</summary>
-    public static readonly Color BorderSubtle = Color.FromArgb(35, 35, 35);
+    public static Color BorderSubtle => HighContrast ? Color.FromArgb(48, 48, 48) : Color.FromArgb(35, 35, 35);
 
     /// <summary>Codex 强调蓝（实测 #339cff）</summary>
-    public static readonly Color Accent = Color.FromArgb(51, 156, 255);
-    public static readonly Color AccentHover = Color.FromArgb(88, 175, 255);
-    public static readonly Color AccentPressed = Color.FromArgb(37, 128, 214);
+    public static Color Accent => HighContrast ? Color.FromArgb(102, 190, 255) : Color.FromArgb(51, 156, 255);
+    public static Color AccentHover => HighContrast ? Color.FromArgb(140, 210, 255) : Color.FromArgb(88, 175, 255);
+    public static Color AccentPressed => HighContrast ? Color.FromArgb(70, 160, 230) : Color.FromArgb(37, 128, 214);
     /// <summary>选中态的柔和底色（强调蓝 16% 混入内容底色）</summary>
-    public static readonly Color AccentTint = Color.FromArgb(26, 40, 54);
+    public static Color AccentTint => HighContrast ? Color.FromArgb(18, 38, 56) : Color.FromArgb(26, 40, 54);
 
-    public static readonly Color Danger = Color.FromArgb(224, 96, 96);
-    public static readonly Color DangerHover = Color.FromArgb(238, 118, 118);
-    public static readonly Color Success = Color.FromArgb(92, 184, 122);
-    public static readonly Color SuccessHover = Color.FromArgb(112, 200, 140);
-    public static readonly Color Warning = Color.FromArgb(226, 172, 92);
+    public static Color Danger => HighContrast ? Color.FromArgb(255, 110, 110) : Color.FromArgb(224, 96, 96);
+    public static Color DangerHover => HighContrast ? Color.FromArgb(255, 140, 140) : Color.FromArgb(238, 118, 118);
+    public static Color Success => HighContrast ? Color.FromArgb(110, 210, 140) : Color.FromArgb(92, 184, 122);
+    public static Color SuccessHover => HighContrast ? Color.FromArgb(130, 230, 160) : Color.FromArgb(112, 200, 140);
+    public static Color Warning => HighContrast ? Color.FromArgb(255, 200, 110) : Color.FromArgb(226, 172, 92);
 
-    public static readonly Color TextPrimary = Color.FromArgb(236, 236, 236);
-    public static readonly Color TextSecondary = Color.FromArgb(163, 163, 163);
-    public static readonly Color TextMuted = Color.FromArgb(120, 120, 120);
-    public static readonly Color TextOnAccent = Color.White;
+    public static Color TextPrimary => HighContrast ? Color.White : Color.FromArgb(236, 236, 236);
+    public static Color TextSecondary => HighContrast ? Color.FromArgb(200, 200, 200) : Color.FromArgb(163, 163, 163);
+    public static Color TextMuted => HighContrast ? Color.FromArgb(160, 160, 160) : Color.FromArgb(120, 120, 120);
+    public static Color TextOnAccent => HighContrast ? Color.Black : Color.White;
 
-    public static readonly Color GridBackground = Color.FromArgb(20, 20, 20);
-    public static readonly Color GridHeader = Color.FromArgb(30, 30, 30);
-    public static readonly Color GridLine = Color.FromArgb(42, 42, 42);
-    public static readonly Color GridSelection = Color.FromArgb(31, 58, 82);
+    public static Color GridBackground => HighContrast ? Color.FromArgb(10, 10, 10) : Color.FromArgb(20, 20, 20);
+    public static Color GridHeader => HighContrast ? Color.FromArgb(22, 22, 22) : Color.FromArgb(30, 30, 30);
+    public static Color GridLine => HighContrast ? Color.FromArgb(56, 56, 56) : Color.FromArgb(42, 42, 42);
+    public static Color GridSelection => HighContrast ? Color.FromArgb(40, 80, 120) : Color.FromArgb(31, 58, 82);
 
     /// <summary>卡片圆角半径（Codex 卡片为 12px）</summary>
     public const int CardRadius = 12;
@@ -114,6 +117,25 @@ internal static class Theme
         return button;
     }
 
+    /// <summary>统一外观开关按钮（次要表面 + 悬停反馈）</summary>
+    public static void StyleToggleButton(Button button, string text)
+    {
+        button.Text = text;
+        button.Width = 170;
+        button.Height = 32;
+        button.Font = ButtonFont;
+        button.BackColor = SurfaceAlt;
+        button.ForeColor = TextPrimary;
+        button.FlatStyle = FlatStyle.Flat;
+        button.UseVisualStyleBackColor = false;
+        button.FlatAppearance.BorderSize = 1;
+        button.FlatAppearance.BorderColor = Border;
+        button.FlatAppearance.MouseOverBackColor = Hover;
+        button.FlatAppearance.MouseDownBackColor = SurfaceAlt;
+        button.Cursor = Cursors.Hand;
+        button.TextAlign = ContentAlignment.MiddleCenter;
+    }
+
     /// <summary>危险操作按钮（低饱和红）</summary>
     public static Button CreateDangerButton(string text, int width = 130, int height = 34)
         => CreateButton(text, Danger, width, height);
@@ -139,7 +161,7 @@ internal static class Theme
     /// <summary>统一禁用态按钮配色（Codex 的低对比度灰阶，不依赖系统默认灰）</summary>
     public static void StyleDisabledButton(Button button, Color normal)
     {
-        var disabledBack = Color.FromArgb(32, 32, 32);
+        var disabledBack = HighContrast ? Color.FromArgb(24, 24, 24) : Color.FromArgb(32, 32, 32);
         button.Enabled = false;
         button.BackColor = disabledBack;
         button.ForeColor = TextMuted;

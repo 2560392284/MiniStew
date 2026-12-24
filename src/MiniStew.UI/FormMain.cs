@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
+using MiniStew.Core.Services;
 
 /// <summary>
 /// 主窗口 —— Codex 风格双栏布局：更暗的侧边栏 + 内容区，细分隔线与克制的选中态。
@@ -11,10 +12,10 @@ using System.Windows.Forms;
 /// </summary>
 public class FormMain : Form
 {
-    private readonly Panel _contentHost = new();
+    private Panel _contentHost = null!;
     private readonly List<Button> _navButtons = new();
 
-    private readonly HomePage _homePage = new();
+    private HomePage? _homePage;
     private AcceleratePage? _acceleratePage;
     private StartupPage? _startupPage;
     private StoragePage? _storagePage;
@@ -22,6 +23,7 @@ public class FormMain : Form
     private SettingsPage? _settingsPage;
 
     private Control? _currentPage;
+    private int _currentPageIndex;
 
     public FormMain()
     {
@@ -29,19 +31,40 @@ public class FormMain : Form
         Size = new Size(1180, 760);
         MinimumSize = new Size(940, 620);
         StartPosition = FormStartPosition.CenterScreen;
+
+        // 启动时恢复持久化的高对比度设置与自启状态
+        Theme.HighContrast = AppSettings.Current.HighContrast;
         BackColor = Theme.Background;
         ForeColor = Theme.TextPrimary;
         Font = Theme.BodyFont;
 
         BuildLayout();
-
-        _homePage.AccelerateRequested += (_, _) => ShowPage(1);
-
         ShowPage(0);
+    }
+
+    private HomePage EnsureHomePage()
+    {
+        if (_homePage is null)
+        {
+            _homePage = new HomePage();
+            _homePage.AccelerateRequested += (_, _) => ShowPage(1);
+        }
+
+        return _homePage;
     }
 
     private void BuildLayout()
     {
+        _navButtons.Clear();
+
+        var host = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Theme.Background,
+            Padding = new Padding(0)
+        };
+        _contentHost = host;
+
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -54,12 +77,7 @@ public class FormMain : Form
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
         root.Controls.Add(BuildNavigation(), 0, 0);
-
-        _contentHost.Dock = DockStyle.Fill;
-        _contentHost.BackColor = Theme.Background;
-        _contentHost.Padding = new Padding(0);
         root.Controls.Add(_contentHost, 1, 0);
-
         Controls.Add(root);
     }
 
@@ -141,15 +159,16 @@ public class FormMain : Form
     /// <summary>按导航序号切换页面（0=首页 1=加速 2=启动项 3=存储 4=工具箱 5=设置）</summary>
     private void ShowPage(int index)
     {
+        _currentPageIndex = index;
         var page = index switch
         {
-            0 => (Control)_homePage,
+            0 => (Control)EnsureHomePage(),
             1 => _acceleratePage ??= new AcceleratePage(),
             2 => EnsureStartupPage(),
             3 => _storagePage ??= new StoragePage(),
             4 => _toolsPage ??= new ToolsPage(),
-            5 => _settingsPage ??= new SettingsPage(),
-            _ => _homePage
+            5 => EnsureSettingsPage(),
+            _ => (Control)EnsureHomePage()
         };
 
         for (var i = 0; i < _navButtons.Count; i++)
@@ -180,11 +199,59 @@ public class FormMain : Form
         return _startupPage;
     }
 
+    private SettingsPage EnsureSettingsPage()
+    {
+        if (_settingsPage is null)
+        {
+            _settingsPage = new SettingsPage();
+            _settingsPage.ThemeChangeRequested += (_, _) => ApplyThemeChange();
+        }
+
+        return _settingsPage;
+    }
+
+    /// <summary>
+    /// 高对比度主题切换后重建整个界面：色板是静态属性，重新构造控件使所有配色按新主题生效。
+    /// </summary>
+    private void ApplyThemeChange()
+    {
+        SuspendLayout();
+        try
+        {
+            BackColor = Theme.Background;
+            ForeColor = Theme.TextPrimary;
+
+            _homePage?.Dispose();
+            _acceleratePage?.Dispose();
+            _startupPage?.Dispose();
+            _storagePage?.Dispose();
+            _toolsPage?.Dispose();
+            _settingsPage?.Dispose();
+
+            _homePage = null;
+            _acceleratePage = null;
+            _startupPage = null;
+            _storagePage = null;
+            _toolsPage = null;
+            _settingsPage = null;
+            _currentPage = null;
+
+            _navButtons.Clear();
+            Controls.Clear();
+            BuildLayout();
+            ShowPage(_currentPageIndex);
+        }
+        finally
+        {
+            ResumeLayout(true);
+        }
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
-            _homePage.Dispose();
+            _homePage?.Dispose();
             _acceleratePage?.Dispose();
             _startupPage?.Dispose();
             _storagePage?.Dispose();

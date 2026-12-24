@@ -8,6 +8,7 @@ using MiniStew.Core.Collectors;
 using MiniStew.Core.Ipc;
 using MiniStew.Core.Logging;
 using MiniStew.Core.Models;
+using MiniStew.Core.Services;
 
 /// <summary>
 /// 首页概览页 —— 真实系统指标仪表盘。刷新由本页自带的 WinForms Timer 驱动，
@@ -15,10 +16,10 @@ using MiniStew.Core.Models;
 /// </summary>
 public class HomePage : UserControl
 {
-    private const int RefreshIntervalMilliseconds = 1500;
+    private const int DefaultRefreshIntervalMs = 1500;
 
     private readonly SystemMetricsCollector _collector = new();
-    private readonly System.Windows.Forms.Timer _refreshTimer = new() { Interval = RefreshIntervalMilliseconds };
+    private readonly System.Windows.Forms.Timer _refreshTimer = new();
 
     private readonly Label _lblStatus = new();
     private readonly Button _buttonAccelerate = new();
@@ -41,6 +42,8 @@ public class HomePage : UserControl
 
         BuildLayout();
 
+        var interval = AppSettings.Current.HomeRefreshIntervalMs;
+        _refreshTimer.Interval = Math.Clamp(interval <= 0 ? DefaultRefreshIntervalMs : interval, 500, 10000);
         _refreshTimer.Tick += OnRefreshTick;
     }
 
@@ -179,37 +182,51 @@ public class HomePage : UserControl
 
     private void ApplySnapshot(SystemSnapshot snapshot)
     {
-        _gaugeCpu.SetPercent(snapshot.CpuPercent / 100d);
-        _gaugeCpu.SetSubText($"{snapshot.CpuPercent:F1}% 已占用");
+        // 三个仪表盘批量赋值，整个快照只触发一次重绘
+        _gaugeCpu.BeginUpdate();
+        _gaugeMemory.BeginUpdate();
+        _gaugeDisk.BeginUpdate();
 
-        var memory = snapshot.Memory;
-        _gaugeMemory.SetPercent((double)memory.PercentUsed / 100d);
-        _gaugeMemory.SetSubText($"{memory.UsedGB:F1} / {memory.TotalGB:F1} GB");
-
-        if (snapshot.Disks.Count > 0)
+        try
         {
-            var systemDisk = snapshot.Disks[0];
-            foreach (var disk in snapshot.Disks)
+            _gaugeCpu.SetPercent(snapshot.CpuPercent / 100d);
+            _gaugeCpu.SetSubText($"{snapshot.CpuPercent:F1}% 已占用");
+
+            var memory = snapshot.Memory;
+            _gaugeMemory.SetPercent((double)memory.PercentUsed / 100d);
+            _gaugeMemory.SetSubText($"{memory.UsedGB:F1} / {memory.TotalGB:F1} GB");
+
+            if (snapshot.Disks.Count > 0)
             {
-                if (char.ToUpperInvariant(disk.DriveLetter) == 'C')
+                var systemDisk = snapshot.Disks[0];
+                foreach (var disk in snapshot.Disks)
                 {
-                    systemDisk = disk;
-                    break;
+                    if (char.ToUpperInvariant(disk.DriveLetter) == 'C')
+                    {
+                        systemDisk = disk;
+                        break;
+                    }
                 }
+
+                _gaugeDisk.SetTitle($"磁盘 {char.ToUpperInvariant(systemDisk.DriveLetter)}:");
+                _gaugeDisk.SetPercent((double)systemDisk.PercentUsed / 100d);
+                _gaugeDisk.SetSubText($"{systemDisk.FreeGB:F1} GB 可用");
+            }
+            else
+            {
+                _gaugeDisk.SetPercent(0d);
+                _gaugeDisk.SetSubText("未检测到本地磁盘");
             }
 
-            _gaugeDisk.SetTitle($"磁盘 {char.ToUpperInvariant(systemDisk.DriveLetter)}:");
-            _gaugeDisk.SetPercent((double)systemDisk.PercentUsed / 100d);
-            _gaugeDisk.SetSubText($"{systemDisk.FreeGB:F1} GB 可用");
+            _lblStatus.Text = $"状态：{StatusText(snapshot.Status)}    处理器 {snapshot.CpuPercent:F1}%    " +
+                              $"内存 {memory.UsedGB:F1}/{memory.TotalGB:F1} GB（{memory.PercentUsed:F1}%）    更新于 {snapshot.Timestamp:HH:mm:ss}";
         }
-        else
+        finally
         {
-            _gaugeDisk.SetPercent(0d);
-            _gaugeDisk.SetSubText("未检测到本地磁盘");
+            _gaugeCpu.EndUpdate();
+            _gaugeMemory.EndUpdate();
+            _gaugeDisk.EndUpdate();
         }
-
-        _lblStatus.Text = $"状态：{StatusText(snapshot.Status)}    处理器 {snapshot.CpuPercent:F1}%    " +
-                          $"内存 {memory.UsedGB:F1}/{memory.TotalGB:F1} GB（{memory.PercentUsed:F1}%）    更新于 {snapshot.Timestamp:HH:mm:ss}";
     }
 
     private static string StatusText(HealthStatus status) => status switch

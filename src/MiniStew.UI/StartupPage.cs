@@ -22,6 +22,7 @@ public class StartupPage : UserControl
     private readonly Button _btnDisable = new();
     private readonly Button _btnEnable = new();
     private readonly Button _btnRestoreAll = new();
+    private readonly Label _lblDelaySummary = new();
 
     private StartupEnumerationResult? _result;
     private bool _busy;
@@ -93,6 +94,14 @@ public class StartupPage : UserControl
         _btnRestoreAll.BackColor = Theme.SurfaceAlt;
         _btnRestoreAll.Click += async (_, _) => await RestoreAllAsync().ConfigureAwait(true);
 
+        _lblDelaySummary.Font = Theme.SmallFont;
+        _lblDelaySummary.ForeColor = Theme.TextSecondary;
+        _lblDelaySummary.AutoSize = false;
+        _lblDelaySummary.Height = 34;
+        _lblDelaySummary.Width = 220;
+        _lblDelaySummary.TextAlign = ContentAlignment.MiddleLeft;
+        _lblDelaySummary.Margin = new Padding(6, 6, 0, 0);
+
         foreach (var button in new[] { _btnRefresh, _btnDisable, _btnEnable, _btnRestoreAll })
         {
             button.Height = 34;
@@ -108,6 +117,8 @@ public class StartupPage : UserControl
             button.Margin = new Padding(0, 6, 10, 0);
             toolbar.Controls.Add(button);
         }
+
+        toolbar.Controls.Add(_lblDelaySummary);
 
         root.Controls.Add(toolbar, 0, 1);
 
@@ -220,7 +231,7 @@ public class StartupPage : UserControl
         foreach (var item in result.Items)
         {
             var note = item.BlockReason
-                       ?? (item.BackupLocation is null ? string.Empty : "备份：" + item.BackupLocation);
+                       ?? (item.BackupLocation is null ? StartupDelayAdvisor.Suggest(item) : "备份：" + item.BackupLocation);
 
             var index = _grid.Rows.Add(
                 false,
@@ -244,6 +255,11 @@ public class StartupPage : UserControl
                 row.DefaultCellStyle.ForeColor = Color.FromArgb(140, 120, 120);
             }
         }
+
+        var delayedCount = StartupDelayAdvisor.CountDelayed(result.Items);
+        _lblDelaySummary.Text = delayedCount > 0
+            ? $"延迟建议：{delayedCount} 项可延后 {StartupDelayAdvisor.RecommendedDelaySeconds} 秒启动"
+            : "延迟建议：暂无";
 
         var warningText = result.Warnings.Count > 0 ? $"    提示：{string.Join("；", result.Warnings)}" : string.Empty;
         _lblStatus.Text = $"共 {result.Items.Count} 项（已启用 {result.EnabledCount} / 已禁用 {result.DisabledCount}），" +
