@@ -127,7 +127,7 @@ public class FormMain : Form
         {
             Dock = DockStyle.Bottom,
             Height = 40,
-            Text = "  v" + (typeof(FormMain).Assembly.GetName().Version?.ToString() ?? "1.0.0") + "  ·  Codex Style",
+            Text = "  v" + (typeof(FormMain).Assembly.GetName().Version?.ToString() ?? "1.0.0") + "  ·  Codex 风格",
             TextAlign = ContentAlignment.MiddleLeft,
             ForeColor = Theme.TextMuted,
             Font = Theme.SmallFont

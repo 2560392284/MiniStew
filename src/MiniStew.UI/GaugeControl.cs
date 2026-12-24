@@ -5,11 +5,11 @@ using System.Windows.Forms;
 
 namespace MiniStew.UI;
 
-/// <summary>环形仪表盘控件 —— CPU / Memory / Disk 用量可视化</summary>
+/// <summary>环形仪表盘控件 —— 处理器 / 内存 / 磁盘 用量可视化</summary>
 public class GaugeControl : UserControl
 {
     private string _title;
-    private string _subText = "% of usage";
+    private string _subText = "已占用";
     private double _percent;          // [0..1]
 
     public GaugeControl(string title)

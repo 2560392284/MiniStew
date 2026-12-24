@@ -22,9 +22,9 @@ public class HomePage : UserControl
 
     private readonly Label _lblStatus = new();
     private readonly Button _buttonAccelerate = new();
-    private readonly GaugeControl _gaugeCpu = new("CPU");
-    private readonly GaugeControl _gaugeMemory = new("Memory");
-    private readonly GaugeControl _gaugeDisk = new("Disk");
+    private readonly GaugeControl _gaugeCpu = new("处理器");
+    private readonly GaugeControl _gaugeMemory = new("内存");
+    private readonly GaugeControl _gaugeDisk = new("磁盘");
 
     private bool _isRefreshing;
     private bool _disposed;
@@ -180,7 +180,7 @@ public class HomePage : UserControl
     private void ApplySnapshot(SystemSnapshot snapshot)
     {
         _gaugeCpu.SetPercent(snapshot.CpuPercent / 100d);
-        _gaugeCpu.SetSubText($"{snapshot.CpuPercent:F1}% 使用中");
+        _gaugeCpu.SetSubText($"{snapshot.CpuPercent:F1}% 已占用");
 
         var memory = snapshot.Memory;
         _gaugeMemory.SetPercent((double)memory.PercentUsed / 100d);
@@ -198,7 +198,7 @@ public class HomePage : UserControl
                 }
             }
 
-            _gaugeDisk.SetTitle($"Disk {char.ToUpperInvariant(systemDisk.DriveLetter)}:");
+            _gaugeDisk.SetTitle($"磁盘 {char.ToUpperInvariant(systemDisk.DriveLetter)}:");
             _gaugeDisk.SetPercent((double)systemDisk.PercentUsed / 100d);
             _gaugeDisk.SetSubText($"{systemDisk.FreeGB:F1} GB 可用");
         }
@@ -208,7 +208,7 @@ public class HomePage : UserControl
             _gaugeDisk.SetSubText("未检测到本地磁盘");
         }
 
-        _lblStatus.Text = $"状态：{StatusText(snapshot.Status)}    CPU {snapshot.CpuPercent:F1}%    " +
+        _lblStatus.Text = $"状态：{StatusText(snapshot.Status)}    处理器 {snapshot.CpuPercent:F1}%    " +
                           $"内存 {memory.UsedGB:F1}/{memory.TotalGB:F1} GB（{memory.PercentUsed:F1}%）    更新于 {snapshot.Timestamp:HH:mm:ss}";
     }
 
